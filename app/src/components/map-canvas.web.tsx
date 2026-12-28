@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { formatStart } from '@/lib/game-time';
+import { metersBetween } from '@/lib/geo';
 import { mapStyle } from '@/lib/map-style';
-import { inWindow, type Spot, type When } from '@/lib/spots';
-import { C, sportColor } from '@/lib/theme';
+import { isLive, type Spot } from '@/lib/spots';
+import { C } from '@/lib/theme';
 import { SportIcon } from './icons';
 import type { MapCanvasProps } from './map-canvas';
 
@@ -28,12 +29,11 @@ function loadLib(): Promise<Lib> {
   return loading;
 }
 
-const PADDING = { top: 120, bottom: 270, left: 24, right: 24 };
-
-export function MapCanvas({ spots, when, now, me, center, selected, recenter, onSelect, onFail }: MapCanvasProps) {
+export function MapCanvas({ spots, now, me, center, zoom, pad, selected, recenter, onSelect, onFail }: MapCanvasProps) {
   const box = useRef<HTMLDivElement>(null);
   const [ctx, setCtx] = useState<{ map: MapLibre; lib: Lib } | null>(null);
-  const start = useRef(center);
+  const start = useRef({ center, zoom, pad });
+  const last = useRef(center);
   const cb = useRef({ onSelect, onFail });
   useEffect(() => { cb.current = { onSelect, onFail }; });
 
@@ -43,39 +43,50 @@ export function MapCanvas({ spots, when, now, me, center, selected, recenter, on
     loadLib().then((lib) => {
       if (gone || !box.current) return;
       map = new lib.Map({
-        container: box.current, style: mapStyle, center: [start.current.lng, start.current.lat], zoom: 14.7, minZoom: 10, maxZoom: 18.5,
+        container: box.current, style: mapStyle, center: [start.current.center.lng, start.current.center.lat], zoom: start.current.zoom, minZoom: 9.5, maxZoom: 18.5,
         attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
       });
       map.touchZoomRotate.disableRotation();
-      map.setPadding(PADDING);
+      map.setPadding({ ...start.current.pad, right: 20 });
       map.on('click', () => cb.current.onSelect(null));
       setCtx({ map, lib });
     }).catch(() => { if (!gone) cb.current.onFail(); });   // no WebGL, or the library didn't load
     return () => { gone = true; map?.remove(); };
   }, []);
 
-  // First real location (or falling back to campus) moves the map once; after that it's the person's to drag
-  useEffect(() => { ctx?.map.jumpTo({ center: [center.lng, center.lat] }); }, [ctx, center.lat, center.lng]);
+  // Finding out where you are (or switching area) moves the map. Small GPS corrections don't, so it never slides while you're looking around.
   useEffect(() => {
-    if (recenter && ctx && me) ctx.map.easeTo({ center: [me.lng, me.lat], zoom: 15, duration: 600 });
-  }, [recenter]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!ctx) return;
+    const moved = metersBetween(last.current, center);
+    if (moved < 250) return;
+    last.current = center;
+    const to = { center: [center.lng, center.lat] as [number, number], zoom };
+    if (moved > 40_000) ctx.map.jumpTo(to); else ctx.map.easeTo({ ...to, duration: 700 });
+  }, [ctx, center, zoom]);
+  // Opening a court and resizing the sheet happen together, so they share one glide
   const target = spots.find((s) => s.key === selected);
   const tLat = target?.lat, tLng = target?.lng;
   useEffect(() => {
-    if (ctx && tLat !== undefined && tLng !== undefined) ctx.map.easeTo({ center: [tLng, tLat], zoom: Math.max(ctx.map.getZoom(), 14.3), duration: 450 });
-  }, [ctx, tLat, tLng]);
+    if (!ctx) return;
+    const padding = { top: pad.top, bottom: pad.bottom, left: pad.left, right: 20 };
+    if (tLat !== undefined && tLng !== undefined) ctx.map.easeTo({ center: [tLng, tLat], zoom: Math.max(ctx.map.getZoom(), 13), padding, duration: 450 });
+    else ctx.map.easeTo({ padding, duration: 220 });
+  }, [ctx, tLat, tLng, pad.top, pad.bottom, pad.left]);
+  useEffect(() => {
+    if (recenter && ctx) { last.current = center; ctx.map.easeTo({ center: [center.lng, center.lat], zoom, duration: 600 }); }
+  }, [recenter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: '#E9E4FF', isolation: 'isolate' }}>
+    <div style={{ position: 'absolute', inset: 0, background: C.bg, isolation: 'isolate' }}>
       <div ref={box} style={{ position: 'absolute', inset: 0 }} aria-label="Map of courts and games" role="region" />
       {ctx && me ? (
         <Pin ctx={ctx} lat={me.lat} lng={me.lng} z={1}>
-          <div role="img" aria-label="You are here" style={{ width: 24, height: 24, boxSizing: 'border-box', borderRadius: 12, background: '#7CC8FF', border: `3px solid ${C.ink}`, boxShadow: '0 0 0 8px rgba(124,200,255,0.4)', pointerEvents: 'none' }} />
+          <div role="img" aria-label="You are here" style={{ width: 22, height: 22, boxSizing: 'border-box', borderRadius: 11, background: C.you, border: '3px solid #fff', boxShadow: '0 0 0 8px rgba(47,111,222,0.16), 0 1px 3px rgba(0,0,0,0.3)', pointerEvents: 'none' }} />
         </Pin>
       ) : null}
       {ctx ? spots.map((s) => (
-        <Pin key={s.key} ctx={ctx} lat={s.lat} lng={s.lng} z={s.key === selected ? 5 : s.games.length ? 3 : 2}>
-          <SpotPin spot={s} when={when} now={now} on={s.key === selected} onPress={() => onSelect(s.key)} />
+        <Pin key={s.key} ctx={ctx} lat={s.lat} lng={s.lng} z={s.key === selected ? 5 : !s.games.length ? 2 : isLive(s.games[0]) ? 4 : 3}>
+          <SpotPin spot={s} on={s.key === selected} onPress={() => onSelect(s.key)} />
         </Pin>
       )) : null}
     </div>
@@ -94,42 +105,29 @@ function Pin({ ctx, lat, lng, z, children }: { ctx: { map: MapLibre; lib: Lib };
   return createPortal(children, el);
 }
 
-function SpotPin({ spot, when, now, on, onPress }: { spot: Spot; when: When; now: number; on: boolean; onPress: () => void }) {
-  const matching = spot.games.filter((g) => inWindow(g, when, now));
-  const g = matching[0] ?? spot.games[0];
-  const press = (e: { stopPropagation: () => void }) => { e.stopPropagation(); onPress(); };
-  const reset = { padding: 0, margin: 0, font: 'inherit', cursor: 'pointer', background: 'none', border: 0, position: 'relative' } as const;
+const LABEL = { fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontWeight: 700, whiteSpace: 'nowrap' } as const;
 
-  // A court with nothing on: small and quiet, still tappable (44px target around a 26px dot)
-  if (!g) {
-    return (
-      <button type="button" onClick={press} aria-label={`${spot.name}, no games right now`} style={{ ...reset, width: 44, height: 44, display: 'grid', placeItems: 'center' }}>
-        <span style={{ width: 30, height: 30, boxSizing: 'border-box', borderRadius: 15, background: on ? C.accent : '#fff', border: `2px ${on ? 'solid' : 'dashed'} ${C.ink}`, display: 'grid', placeItems: 'center' }}>
-          <SportIcon sport={spot.court?.sport_types[0] ?? 'Other'} size={16} />
-        </span>
-      </button>
-    );
-  }
-
-  const live = g.status === 'live' || g.status === 'check';
-  const faded = matching.length === 0;
-  const size = live ? 58 : 48;
-  const tag = live ? (g.spots_open > 0 ? `need ${g.spots_open}` : 'full') : shortWhen(g.game_start_time);
+/** White circle: a court. With a time under it: a game coming up. Lime: on right now. */
+function SpotPin({ spot, on, onPress }: { spot: Spot; on: boolean; onPress: () => void }) {
+  const g = spot.games[0];
+  const live = !!g && isLive(g);
+  const size = live ? 44 : g ? 38 : 32;
+  const need = !g ? '' : g.spots_open > 0 ? `need ${g.spots_open}` : 'full';
+  const fill = live ? C.accent : '#fff';
+  const what = !g ? 'no games right now' : `${g.sport} ${live ? 'on now' : formatStart(g.game_start_time)}, ${need}${spot.games.length > 1 ? `, ${spot.games.length} games here` : ''}`;
   return (
-    <button type="button" onClick={press} style={{ ...reset, width: size, height: size, opacity: faded ? 0.45 : 1 }}
-      aria-label={`${g.sport} at ${spot.name}, ${live ? 'happening now' : formatStart(g.game_start_time)}, ${g.spots_open > 0 ? `need ${g.spots_open}` : 'full'}${spot.games.length > 1 ? `, ${spot.games.length} games here` : ''}`}>
-      <span style={{ position: 'absolute', inset: 0, boxSizing: 'border-box', borderRadius: size, background: sportColor(g.sport), border: `2.5px solid ${C.ink}`, display: 'grid', placeItems: 'center', boxShadow: on ? `0 0 0 5px ${C.accent}, 0 0 0 7px ${C.ink}` : `3px 3px 0 ${C.ink}` }}>
-        <SportIcon sport={g.sport} size={live ? 30 : 25} />
+    <button type="button" onClick={(e) => { e.stopPropagation(); onPress(); }} aria-label={`${spot.name}, ${what}`} aria-pressed={on}
+      style={{ padding: 0, margin: 0, cursor: 'pointer', background: 'none', border: 0, position: 'relative', width: 44, height: 44, display: 'grid', placeItems: 'center' }}>
+      <span style={{ width: size, height: size, boxSizing: 'border-box', borderRadius: size, background: fill, border: on ? `3px solid ${C.ink}` : `1.5px solid ${g ? C.ink : '#9A9EA8'}`, display: 'grid', placeItems: 'center' }}>
+        <SportIcon sport={g?.sport ?? spot.court?.sport_types[0] ?? 'Other'} size={live ? 24 : g ? 20 : 17} />
       </span>
-      <span style={{ position: 'absolute', left: '50%', bottom: -14, transform: 'translateX(-50%)', whiteSpace: 'nowrap', background: live && g.spots_open > 0 ? C.accent : '#fff', border: `2px solid ${C.ink}`, borderRadius: 99, padding: '0 8px', fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontSize: 12, lineHeight: '18px', fontWeight: 800, color: C.ink }}>{tag}</span>
-      {spot.games.length > 1 ? (
-        <span style={{ position: 'absolute', right: -7, top: -5, minWidth: 20, height: 20, boxSizing: 'border-box', borderRadius: 10, background: C.pink, border: `2px solid ${C.ink}`, fontFamily: "'Bricolage Grotesque', system-ui, sans-serif", fontSize: 11, lineHeight: '16px', fontWeight: 800, color: C.ink, textAlign: 'center' }}>{spot.games.length}</span>
-      ) : null}
+      {g ? <span style={{ ...LABEL, position: 'absolute', left: '50%', bottom: live ? -14 : -11, transform: 'translateX(-50%)', background: fill, border: `1.5px solid ${C.ink}`, borderRadius: 99, padding: '0 8px', fontSize: 12, lineHeight: '18px', color: C.ink }}>{live ? need : shortWhen(g.game_start_time)}</span> : null}
+      {spot.games.length > 1 ? <span style={{ ...LABEL, position: 'absolute', right: -4, top: -4, minWidth: 18, height: 18, borderRadius: 9, background: C.ink, fontSize: 11, lineHeight: '18px', color: '#fff', textAlign: 'center' }}>{spot.games.length}</span> : null}
     </button>
   );
 }
 
-/** Short enough for a sticker: "7 pm" today, then just "tmrw" or "tue" (the card has the full time) */
+/** Short enough for a pin: "7 pm" today, then just "tmrw" or "tue" (the list has the full time) */
 function shortWhen(iso: string) {
   const [day, ...rest] = formatStart(iso).split(' ');
   if (day === 'Today') return rest.join(' ').replace(':00', '').toLowerCase();

@@ -57,7 +57,7 @@ export default function CheckIn() {
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
       <Text style={s.sub}>Verify you’re at the court. Posts with 3+ verified check-ins earn the ✓ badge.</Text>
 
-      {phase === 'locating' ? <Empty icon="locate" title="finding you…" sub="Stepping outside helps." /> : null}
+      {phase === 'locating' ? <Empty icon="locate" title="Finding you…" sub="Stepping outside helps." /> : null}
       {fix && phase !== 'locating' ? <Text style={s.acc}>GPS accuracy ±{formatFeet(fix.accuracy)}{fix.accuracy > 60 ? ' — weak signal, results may be off' : ''}</Text> : null}
 
       {phase === 'ready' && !gameId ? (
@@ -68,11 +68,11 @@ export default function CheckIn() {
         </View>
       ) : null}
 
-      {phase === 'sending' ? <Empty icon="locate" title="checking…" /> : null}
+      {phase === 'sending' ? <Empty icon="locate" title="Checking…" /> : null}
       {phase === 'done' && result ? (
-        <Empty icon={result.verified ? 'check' : 'pin'} title={result.verified ? 'you’re checked in' : 'not quite there'} sub={messageFor(result)} />
+        <Empty icon={result.verified ? 'check' : 'pin'} title={result.verified ? 'You’re checked in' : 'Not quite there'} sub={messageFor(result)} />
       ) : null}
-      {phase === 'error' ? <Empty icon="alert" title="that didn’t work" sub={err ?? 'Something went wrong'} /> : null}
+      {phase === 'error' ? <Empty icon="alert" title="That didn’t work" sub={err ?? 'Something went wrong'} /> : null}
 
       <View style={{ gap: 8, marginTop: 12 }}>
         {phase === 'ready' ? <Button label="Verify my location" onPress={submit} disabled={!gameId && !chosen} /> : null}

@@ -3,7 +3,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 
 import { friendlyError, supabase } from '@/lib/supabase';
 import { alert } from '@/lib/alert';
-import { C, pop } from '@/lib/theme';
+import { C } from '@/lib/theme';
 import type { FeedGame } from '@/lib/types';
 import { Text } from './text';
 import { Button, Choice, Label } from './ui';
@@ -51,8 +51,8 @@ export function StillGoingSheet({ game, onDone }: { game: FeedGame | null; onDon
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(17,17,17,0.45)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  sheet: { width: '100%', maxWidth: 380, backgroundColor: C.bg, borderWidth: 2.5, borderColor: C.ink, borderRadius: 24, padding: 20, ...pop(5) },
+  backdrop: { flex: 1, backgroundColor: 'rgba(28,29,33,0.45)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  sheet: { width: '100%', maxWidth: 380, backgroundColor: C.bg, borderWidth: 1.5, borderColor: C.ink, borderRadius: 24, padding: 20 },
   title: { color: C.text, fontSize: 24, lineHeight: 26, fontWeight: '800', letterSpacing: -0.8 },
   sub: { color: C.textDim, fontSize: 15, marginTop: 4, marginBottom: 18 },
 });

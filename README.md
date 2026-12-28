@@ -1,13 +1,13 @@
 # Pickup Pulse
 
-**Find a pickup game near OSU, right now.** A live map of who's playing in Corvallis: tap a pin, say "I'm in", show up. Live at **[pickuppulse.app](https://pickuppulse.app)** (18+, no download).
+**Find a pickup game near you, right now.** A live map of who's playing in Corvallis and on Seattle's Eastside: tap a pin, say "I'm in", show up. Live at **[pickuppulse.app](https://pickuppulse.app)** (18+, no download).
 
 ```
 pickup-pulse/
 ├── app/                         Expo (SDK 57) React Native app, shipped as a website
-│   ├── src/app/(tabs)/          Games (map + list) · Post · Crew · Me
+│   ├── src/app/(tabs)/          Games (map + list) · Start a game · Crew · Me
 │   ├── src/app/                 game, court, player, chat, inbox, check-in, invite, report, sign-in
-│   ├── src/components/          game card, map, map card, tab bar, icons, shared UI parts
+│   ├── src/components/          map, list sheet, area picker, game card, tab bar, icons, shared UI parts
 │   ├── src/hooks/               live feed, join/leave actions, location, session, unread counts
 │   ├── src/lib/                 theme, map style, Supabase client, sharing, time and distance math
 │   └── public/                  web page shell, font, map library
@@ -19,10 +19,11 @@ pickup-pulse/
 
 ## What's new in v3 (Dec 2026)
 
-- **New look, "Sticker Pop":** thick outlines, hard shadows, one lime accent, one font, drawn icons instead of emoji. Colors live in `app/src/lib/theme.ts`.
-- **The home screen is a map** of real Corvallis streets, kept quiet on purpose. Courts with no games show as faint pins. The list is one tap away, and shows automatically on devices that can't draw the map.
-- Time chips (all / now / today / tomorrow / the day after), join from the map, in-app pop-ups, a real "not found" page.
-- No database changes were needed for the redesign. `05_fix_court_locations.sql` is a separate data fix.
+- **The map opens where you are.** Two areas so far, Corvallis and the Eastside. If location is off, or there are no courts nearby, it asks which area to show. Add a town in `app/src/lib/areas.ts` plus its courts in the database.
+- **Courts near you sit in a list under the map:** games on now, then coming up, then quiet courts by distance. Drag it up for more list or down for more map. On a laptop it sits beside the map.
+- **Calmer colors:** gray and white, with lime saved for games that are on and the main button. Colors live in `app/src/lib/theme.ts`, map colors in `app/src/lib/map-style.ts`.
+- Every map button has a word on it. Posting opens from "Start a game".
+- Devices that can't draw the map get the list on its own.
 
 ## Run it on your computer
 
@@ -53,7 +54,7 @@ Run these in the Supabase SQL Editor, in order:
 | `02_cron_jobs.sql` | Every-minute game lifecycle, nightly predictions (fill in the project ref and secret first) |
 | `03_v2_1_features.sql` | 18+ check, ETAs, game and profile pages, inbox |
 | `04_dms.sql` | Crew-only messages |
-| `05_fix_court_locations.sql` | Moves courts to their real positions |
+| `05_courts_two_areas.sql` | The court list: 9 in Corvallis, 23 on the Eastside. Safe to re-run |
 
 Tests need Postgres 16: `cd supabase/tests && ./run_tests.sh`, then `./race_test.sh`.
 

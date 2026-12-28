@@ -41,6 +41,6 @@ export function HomeScreenHint() {
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.yellow, borderColor: C.ink, borderWidth: 2, borderRadius: 16, padding: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 12 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.soft, borderRadius: 16, padding: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 12 },
   text: { flex: 1, color: C.text, fontSize: 14, lineHeight: 20 },
 });

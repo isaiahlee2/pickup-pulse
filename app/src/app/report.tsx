@@ -43,7 +43,7 @@ export default function Report() {
 
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={s.wrap}>
-      <Title style={{ marginBottom: 16 }}>what’s wrong?</Title>
+      <Title style={{ marginBottom: 16 }}>What’s wrong?</Title>
       {REASONS.map(([key, label]) => (
         <Choice key={key} label={label} on={reason === key} onPress={() => setReason(key)} />
       ))}

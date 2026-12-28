@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Avatar, Button, Empty, SportBadge, Sticker } from '@/components/ui';
+import { Avatar, Button, Empty, SportBadge, Tag } from '@/components/ui';
 import { alert } from '@/lib/alert';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
@@ -25,7 +25,7 @@ export default function Profile() {
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
 
   if (p === undefined) return <ActivityIndicator color={C.ink} style={{ marginTop: 40 }} />;
-  if (p === null) return <Empty icon="shrug" title="Player not found." />;
+  if (p === null) return <Empty icon="shrug" title="Player not found" />;
 
   const act = async (fn: () => PromiseLike<{ error: unknown }>) => {
     setBusy(true); const { error } = await fn(); setBusy(false);
@@ -57,7 +57,7 @@ export default function Profile() {
       {p.relation === 'none' ? <Button label="Add to crew" onPress={addOrAccept} loading={busy} /> : null}
       {p.relation === 'incoming' ? <Button label="Accept crew request" onPress={addOrAccept} loading={busy} /> : null}
       {p.relation === 'requested' ? <Button variant="secondary" label="Request sent" onPress={() => {}} disabled /> : null}
-      {p.relation === 'friends' ? <Sticker text="in your crew" bg={C.mint} tilt={-3} style={{ alignSelf: 'center', marginBottom: 16 }} /> : null}
+      {p.relation === 'friends' ? <View style={{ alignSelf: 'center', marginBottom: 16 }}><Tag text="In your crew" /></View> : null}
       {p.relation === 'friends' ? <Button label="Message" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: p.user_id } })} /> : null}
       {p.relation === 'blocked' ? <Button variant="secondary" label="Unblock" onPress={unblock} loading={busy} /> : null}
 
@@ -77,7 +77,7 @@ const s = StyleSheet.create({
   dim: { color: C.textDim, fontSize: 14, textAlign: 'center', marginTop: 2 },
   sports: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 6, marginTop: 12 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 20 },
-  stat: { flex: 1, backgroundColor: C.card, borderColor: C.ink, borderWidth: 2, borderRadius: 18, padding: 12, alignItems: 'center' },
+  stat: { flex: 1, backgroundColor: C.card, borderColor: C.ink, borderWidth: 1.5, borderRadius: 18, padding: 12, alignItems: 'center' },
   statV: { color: C.text, fontSize: 28, lineHeight: 30, fontWeight: '800', letterSpacing: -1 },
   statK: { color: C.textDim, fontSize: 13, lineHeight: 16, fontWeight: '600', textAlign: 'center', marginTop: 2 },
   note: { color: C.textDim, fontSize: 14, lineHeight: 20, marginTop: 14, marginBottom: 18, textAlign: 'center' },

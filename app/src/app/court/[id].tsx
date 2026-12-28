@@ -8,11 +8,11 @@ import { TrendsList } from '@/components/trends-list';
 import { Button, SportBadge, Title } from '@/components/ui';
 import { NotHere } from '@/components/not-here';
 import { useFeed } from '@/hooks/use-feed';
-import { useApproxLocation } from '@/hooks/use-location';
 import { useUserId } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
 import { courtUrl, openDirections, shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
+import { AREAS } from '@/lib/areas';
 import { C } from '@/lib/theme';
 import type { Location } from '@/lib/types';
 
@@ -23,9 +23,9 @@ import type { Location } from '@/lib/types';
 export default function CourtPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const myId = useUserId();
-  const { coords, permission } = useApproxLocation();
-  const { games, now, reload } = useFeed(coords, 'All');
   const [court, setCourt] = useState<Location | null | undefined>(undefined);
+  // Ask for games around the COURT, so a shared link works from another town too
+  const { games, now, reload } = useFeed(court ?? AREAS[0], 'All');
 
   useEffect(() => {
     if (!myId) return;
@@ -33,8 +33,8 @@ export default function CourtPage() {
       .then(({ data }) => setCourt((data as Location | null) ?? null));
   }, [id, myId]);
 
-  const here = games.filter((g) => g.location_id === id);
-  if (court === null) return <NotHere title="Court not found." />;
+  const here = games.filter((g) => g.location_id === id).map((g) => ({ ...g, distance_km: null }));
+  if (court === null) return <NotHere title="Court not found" />;
   if (!court) return null;
 
   const share = async () => {
@@ -51,15 +51,15 @@ export default function CourtPage() {
         <Text style={s.sub}>{court.sport_types.join(', ')}{court.is_indoor ? ' · indoor' : ''}</Text>
       </View>
       <View style={s.row}>
-        <Button style={{ flex: 1 }} icon="plus" label="Post a game here" onPress={() => router.push({ pathname: '/post', params: { court: court.id } })} />
+        <Button style={{ flex: 1 }} icon="plus" label="Start a game here" onPress={() => router.push({ pathname: '/post', params: { court: court.id } })} />
       </View>
       <View style={s.row}>
         <Button style={{ flex: 1 }} variant="secondary" label="Directions" onPress={() => openDirections(court.lat, court.lng, court.name)} />
         <Button style={{ flex: 1 }} variant="secondary" label="Share court" onPress={share} />
       </View>
 
-      <Text style={s.h}>{here.length ? 'happening here' : 'nothing posted here right now'}</Text>
-      {here.map((g) => <GameCard key={g.id} game={g} now={now} myId={myId} onChanged={reload} fromCampus={permission !== 'granted'} />)}
+      <Text style={s.h}>{here.length ? 'Happening here' : 'Nothing posted here right now'}</Text>
+      {here.map((g) => <GameCard key={g.id} game={g} now={now} myId={myId} onChanged={reload} />)}
       <TrendsList sport="All" locationId={court.id} />
     </ScrollView>
   );

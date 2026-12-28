@@ -1,14 +1,13 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
 
-import { OSU } from '@/lib/theme';
 import { useUserId } from './use-session';
 
 export type Coords = { lat: number; lng: number };
 
-/** Rough location for the feed. Falls back to OSU if permission is denied, so the app still works. */
+/** Rough location. coords stays null until we really know it: see use-area.ts for what to show meanwhile. */
 export function useApproxLocation() {
-  const [coords, setCoords] = useState<Coords>(OSU);
+  const [coords, setCoords] = useState<Coords | null>(null);
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
   const uid = useUserId();
 

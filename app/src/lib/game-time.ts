@@ -32,12 +32,12 @@ export function timerBar(g: FeedGame, now = Date.now()): { pct: number; color: s
     const total = new Date(g.game_start_time).getTime() - new Date(g.created_at).getTime();
     const elapsed = now - new Date(g.created_at).getTime();
     const pct = total > 0 ? Math.min(1, Math.max(0, elapsed / total)) : 1;
-    return { pct, color: '#9FD8FF', label: `${formatDuration(minutesUntilStart(g, now))} to start` };
+    return { pct, color: '#B9BDC6', label: `${formatDuration(minutesUntilStart(g, now))} to start` };
   }
   if (g.status === 'live' || g.status === 'check') {
     const total = g.window_minutes + g.extended_minutes;
     const left = minutesLeft(g, now);
-    const color = left <= 15 ? '#FF5FA2' : left <= 40 ? '#FFB86B' : '#C6F432';
+    const color = left <= 15 ? '#1C1D21' : '#A9CC2B';
     return { pct: total ? left / total : 0, color, label: `${left}m left${g.extended_minutes ? ' (ext)' : ''}` };
   }
   return null;

@@ -1,16 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
 import { TimeField } from '@/components/time-field';
-import { Button, Choice, field, Label, NumberField, Pill, Title } from '@/components/ui';
-import { useApproxLocation } from '@/hooks/use-location';
+import { Button, Choice, field, IconButton, Label, NumberField, Pill, Title } from '@/components/ui';
+import { useArea } from '@/hooks/use-area';
 import { useLocations } from '@/hooks/use-locations';
 import { useUserId } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
+import { AREA_KM } from '@/lib/areas';
 import { metersBetween } from '@/lib/geo';
+import { goBackOr } from '@/lib/nav';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, SKILL_LEVELS, SPORTS } from '@/lib/theme';
 import { formatMiles } from '@/lib/units';
@@ -30,9 +32,8 @@ const dayName = (offset: number) => {
 
 export default function Post() {
   const uid = useUserId();
-  const insets = useSafeAreaInsets();
   const locations = useLocations();
-  const { coords, permission } = useApproxLocation();
+  const { area, here, nearMe } = useArea();
   const { court } = useLocalSearchParams<{ court?: string }>();
   const [sport, setSport] = useState<string>('Basketball');
   const [otherSport, setOtherSport] = useState('');
@@ -52,9 +53,10 @@ export default function Post() {
 
   // Courts nearest you first; courts that list this sport win ties
   const courts = useMemo(() => locations
-    .map((l) => ({ ...l, km: metersBetween(coords, l) / 1000, fits: l.sport_types.includes(sport) }))
-    .sort((a, b) => Number(b.fits) - Number(a.fits) || a.km - b.km), [locations, coords, sport]);
-  const nearestFit = courts.find((c) => c.km <= NEARBY_KM)?.id ?? null;
+    .filter((l) => l.id === court || !area || metersBetween(area, l) < AREA_KM * 1000)
+    .map((l) => ({ ...l, km: metersBetween(here, l) / 1000, fits: l.sport_types.includes(sport) }))
+    .sort((a, b) => Number(b.fits) - Number(a.fits) || a.km - b.km), [locations, area, here, sport, court]);
+  const nearestFit = courts.find((c) => nearMe && c.km <= NEARBY_KM)?.id ?? null;
   // A "Post a game here" link wins, then your own tap, then the nearest court (if you're close)
   const locId = court ?? pickedLoc ?? nearestFit;
   const loc = locations.find((l) => l.id === locId) ?? null;
@@ -96,7 +98,10 @@ export default function Post() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-          <Title style={{ marginBottom: 18 }}>post a game</Title>
+          <View style={s.head}>
+            <Title>Start a game</Title>
+            <IconButton icon="x" size={44} label="Close" onPress={() => goBackOr()} />
+          </View>
 
           <Label>Sport</Label>
           <View style={s.wrap}>
@@ -109,10 +114,10 @@ export default function Post() {
           ) : null}
 
           <Label>Where</Label>
-          {permission !== 'granted' ? <Text style={[s.dim, { marginTop: -4, marginBottom: 8 }]}>Distances are from campus — turn on location to sort by where you are.</Text> : null}
+          {area && !nearMe ? <Text style={[s.dim, { marginTop: -4, marginBottom: 8 }]}>Courts in {area.name}. Switch areas on the Games map.</Text> : null}
           <View style={{ marginBottom: 18 }}>
             {visibleCourts.map((l) => (
-              <Choice key={l.id} label={l.name} detail={formatMiles(l.km) ?? undefined} on={locId === l.id}
+              <Choice key={l.id} label={l.name} detail={nearMe ? formatMiles(l.km) ?? undefined : undefined} on={locId === l.id}
                 onPress={() => { setPickedLoc(l.id); if (court) router.setParams({ court: undefined }); }} />
             ))}
             {courts.length > 3 ? (
@@ -150,7 +155,7 @@ export default function Post() {
         </ScrollView>
 
         {/* Always-visible post bar: no scrolling to the bottom to find the button */}
-        <View style={[s.bar, { marginBottom: insets.bottom + 88 }]}>
+        <View style={[s.bar, { marginBottom: 12 }]}>
           <Text style={s.summary} numberOfLines={1}>
             {sportName || 'Other'} · {loc?.name ?? 'no court yet'} · {whenLabel} · need {need}
           </Text>
@@ -162,11 +167,12 @@ export default function Post() {
 }
 
 const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
   dim: { color: C.textDim, fontSize: 14, lineHeight: 19 },
   link: { color: C.textDim, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  whenBtn: { flexBasis: '45%', flexGrow: 1, padding: 12, minHeight: 48, borderRadius: 14, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  whenBtn: { flexBasis: '45%', flexGrow: 1, padding: 12, minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   input: { ...field, marginBottom: 20 },
   note: { minHeight: 84, textAlignVertical: 'top' },
   bar: { paddingHorizontal: 16, paddingTop: 8, gap: 6, maxWidth: 512, width: '100%', alignSelf: 'center' },

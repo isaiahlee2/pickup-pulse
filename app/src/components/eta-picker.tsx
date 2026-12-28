@@ -8,7 +8,7 @@ export function EtaPicker({ onPick, onCancel }: { onPick: (min: number) => void;
   return (
     <View>
       <View style={s.head}>
-        <Text style={s.q}>when will you get there?</Text>
+        <Text style={s.q}>When will you get there?</Text>
         <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button"><Text style={s.cancel}>cancel</Text></Pressable>
       </View>
       <View style={s.row}>
@@ -27,6 +27,6 @@ const s = StyleSheet.create({
   q: { fontSize: 16, fontWeight: '800', letterSpacing: -0.3, color: C.text },
   cancel: { fontSize: 14, fontWeight: '600', color: C.textDim, textDecorationLine: 'underline' },
   row: { flexDirection: 'row', gap: 6 },
-  chip: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 14, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  chip: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontSize: 14, fontWeight: '800', color: C.ink },
 });

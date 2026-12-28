@@ -5,12 +5,12 @@ import { router, useFocusEffect } from 'expo-router';
 
 import { Icon } from '@/components/icons';
 import { Text, TextInput } from '@/components/text';
-import { Avatar, Button, CountBadge, Empty, field, TabFooter, Title } from '@/components/ui';
+import { Avatar, Button, CountBadge, Empty, field, Title } from '@/components/ui';
 import { useUserId } from '@/hooks/use-session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { alert } from '@/lib/alert';
 import { copyText, shareLink, siteOrigin } from '@/lib/share';
-import { C, TAB_SPACE } from '@/lib/theme';
+import { C } from '@/lib/theme';
 import type { Conversation, CrewMember } from '@/lib/types';
 
 export default function Crew() {
@@ -77,7 +77,7 @@ export default function Crew() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={s.top}>
-        <Title style={{ marginBottom: 14 }}>your crew</Title>
+        <Title style={{ marginBottom: 14 }}>Your crew</Title>
         <View style={s.addRow}>
           <TextInput style={s.input} placeholder="Add by @username"
             accessibilityLabel="Add by username" autoCorrect={false} autoCapitalize="none" value={username} onChangeText={setUsername} onSubmitEditing={add} />
@@ -87,11 +87,11 @@ export default function Crew() {
       <FlatList
         data={crew}
         keyExtractor={(m) => m.friendship_id}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: TAB_SPACE, maxWidth: 640, width: '100%', alignSelf: 'center' }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={C.ink} />}
         ListEmptyComponent={loading ? null : (
           <View>
-            <Empty icon="crew" title="no crew yet" sub="Your crew sees when you post or join a game. Send friends your link and have them add you." />
+            <Empty icon="crew" title="No crew yet" sub="Your crew sees when you post or join a game. Send friends your link and have them add you." />
             {me ? (
               <View style={{ gap: 12 }}>
                 <Button label="Share my invite link" onPress={shareMe} />
@@ -136,7 +136,6 @@ export default function Crew() {
           );
         }}
       />
-      <TabFooter />
     </SafeAreaView>
   );
 }
@@ -145,8 +144,8 @@ const s = StyleSheet.create({
   top: { padding: 16, paddingBottom: 18, maxWidth: 640, width: '100%', alignSelf: 'center' },
   addRow: { flexDirection: 'row', gap: 10 },
   input: { ...field, flex: 1, minWidth: 0 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderColor: C.ink, borderWidth: 2, borderRadius: 18, padding: 12, marginBottom: 10 },
-  onDot: { position: 'absolute', bottom: -2, right: -2, width: 15, height: 15, borderRadius: 8, backgroundColor: C.accent, borderWidth: 2, borderColor: C.ink },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderColor: C.line, borderWidth: 1.5, borderRadius: 18, padding: 12, marginBottom: 10 },
+  onDot: { position: 'absolute', bottom: -2, right: -2, width: 15, height: 15, borderRadius: 8, backgroundColor: C.accent, borderWidth: 1.5, borderColor: C.ink },
   name: { color: C.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
   status: { color: C.textDim, fontSize: 14, marginTop: 1 },
 });
