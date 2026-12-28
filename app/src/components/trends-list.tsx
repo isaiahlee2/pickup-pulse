@@ -15,7 +15,7 @@ export function TrendsList({ sport, locationId }: { sport: string; locationId?: 
   if (trends.length === 0) return null;
   return (
     <View style={{ marginTop: 12 }}>
-      <Text style={s.h}>usually busy</Text>
+      <Text style={s.h}>Usually busy</Text>
       <Text style={s.sub}>From the last 4 weeks of check-ins</Text>
       {trends.map((t) => (
         <View key={`${t.location_id}-${t.sport}-${t.day_of_week}-${t.hour_of_day}`} style={s.card}>
@@ -33,7 +33,7 @@ export function TrendsList({ sport, locationId }: { sport: string; locationId?: 
 const s = StyleSheet.create({
   h: { color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
   sub: { color: C.textMuted, fontSize: 13, marginTop: 1, marginBottom: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderColor: C.ink, borderWidth: 2, borderRadius: 18, padding: 10, marginBottom: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderColor: C.line, borderWidth: 1.5, borderRadius: 18, padding: 10, marginBottom: 8 },
   loc: { color: C.text, fontSize: 16, fontWeight: '800' },
   when: { color: C.textDim, fontSize: 13, marginTop: 1 },
 });

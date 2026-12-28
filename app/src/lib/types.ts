@@ -25,7 +25,7 @@ export interface FeedGame {
   is_verified: boolean;
   checkin_count: number;
   created_at: string;
-  distance_km: number;
+  distance_km: number | null;
   friend_involved: boolean;
   my_rsvp: RsvpStatus | null;
   score: number;

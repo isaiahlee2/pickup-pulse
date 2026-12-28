@@ -5,13 +5,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useGameActions } from '@/hooks/use-game-actions';
 import { formatStart, timerBar } from '@/lib/game-time';
 import { openDirections } from '@/lib/share';
-import { C, pop, sportColor, sportWord } from '@/lib/theme';
+import { C, sportWord } from '@/lib/theme';
 import type { FeedGame } from '@/lib/types';
 import { formatMiles } from '@/lib/units';
 import { EtaPicker } from './eta-picker';
 import { PlayersList } from './players-list';
 import { Text } from './text';
-import { Button, SportBadge, Sticker, Tag } from './ui';
+import { Button, SportBadge, Tag } from './ui';
 
 const isActive = (g: FeedGame) => g.status === 'upcoming' || g.status === 'live' || g.status === 'check';
 export const canCheckIn = (g: FeedGame, now: number) =>
@@ -24,10 +24,8 @@ function timeTile(iso: string) {
   return { time: time.replace(':00', ''), half: half ?? '', day: formatStart(iso).split(' ')[0] };
 }
 
-export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, onGamePage = false, fromCampus = false }: {
+export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, onGamePage = false }: {
   game: FeedGame; now: number; myId: string | null; onChanged: () => void; defaultOpen?: boolean; onGamePage?: boolean;
-  /** No location permission → distances are measured from OSU, so say so */
-  fromCampus?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const act = useGameActions(g, onChanged);
@@ -36,7 +34,7 @@ export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, o
   const inGame = g.my_rsvp === 'confirmed' || g.my_rsvp === 'waitlisted';
   const upcoming = g.status === 'upcoming';
   const dist = formatMiles(g.distance_km);
-  const miles = dist && fromCampus ? `${dist} from campus` : dist ? `${dist} away` : null;
+  const miles = dist ? `${dist} away` : null;
   const need = g.spots_open > 0 ? `need ${g.spots_open}` : 'full';
   const toggle = onGamePage ? undefined : () => setOpen(!open);
 
@@ -46,7 +44,7 @@ export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, o
     return (
       <Pressable onPress={toggle} style={s.row} accessibilityRole="button" accessibilityState={{ expanded: false }}
         accessibilityLabel={`${g.sport} at ${g.location_name}, ${formatStart(g.game_start_time)}, ${need}`}>
-        <View style={[s.tile, { backgroundColor: sportColor(g.sport) }]}>
+        <View style={s.tile}>
           <Text style={s.tileTime} numberOfLines={1}>{t.time}</Text>
           <Text style={s.tileHalf}>{t.half}</Text>
         </View>
@@ -61,26 +59,25 @@ export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, o
   }
 
   const status = {
-    upcoming: { text: formatStart(g.game_start_time), tone: 'yellow' as const },
-    live: { text: '● happening now', tone: 'green' as const },
-    check: { text: 'still going?', tone: 'yellow' as const },
-    ended: { text: 'ended', tone: 'neutral' as const },
-    cancelled: { text: 'cancelled', tone: 'neutral' as const },
+    upcoming: { text: formatStart(g.game_start_time), tone: 'neutral' as const },
+    live: { text: 'On now', tone: 'lime' as const },
+    check: { text: 'Still going?', tone: 'lime' as const },
+    ended: { text: 'Ended', tone: 'neutral' as const },
+    cancelled: { text: 'Cancelled', tone: 'neutral' as const },
   }[g.status];
   const bar = active ? timerBar(g, now) : null;
   const head = (
     <>
-      <SportBadge sport={g.sport} size={onGamePage ? 56 : 48} />
+      <SportBadge sport={g.sport} size={onGamePage ? 56 : 48} on={g.status === 'live' || g.status === 'check'} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[s.title, onGamePage && { fontSize: 28, lineHeight: 29, letterSpacing: -1 }]}>{sportWord(g.sport)} at {g.location_name}</Text>
-        {miles ? <Text style={s.sub}>{miles}</Text> : null}
+        <Text style={s.sub}>{[active ? need : null, miles].filter(Boolean).join(' · ')}</Text>
       </View>
     </>
   );
 
   return (
-    <View style={[s.card, onGamePage && { backgroundColor: sportColor(g.sport) }, !active && { backgroundColor: C.cardAlt }]}>
-      {active ? <Sticker text={g.spots_open > 0 ? `${need}!` : 'full'} bg={g.spots_open > 0 ? C.accent : C.rose} tilt={-6} size={18} style={s.need} /> : null}
+    <View style={[s.card, !active && { backgroundColor: C.cardAlt }]}>
       {toggle ? (
         <Pressable onPress={toggle} style={s.head} accessibilityRole="button" accessibilityState={{ expanded: open }}
           accessibilityLabel={`${g.sport} at ${g.location_name}. ${open ? 'Show less' : 'Show more'}`}>{head}</Pressable>
@@ -91,11 +88,11 @@ export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, o
         <Tag text={`${g.total_players} there`} />
         {g.current_rsvps > 0 ? <Tag text={`${g.current_rsvps} joined`} /> : null}
         {g.skill_level !== 'Any' ? <Tag text={g.skill_level.toLowerCase()} /> : null}
-        {g.is_verified ? <Tag text="✓ verified" tone="green" /> : null}
+        {g.is_verified ? <Tag text="✓ verified" /> : null}
         {g.checkin_count >= 3 ? <Tag text={`${g.checkin_count} check-ins`} /> : null}
-        {g.friend_involved ? <Tag text="crew’s in" tone="pink" /> : null}
+        {g.friend_involved ? <Tag text="crew’s in" /> : null}
         {g.my_rsvp === 'confirmed' ? <Tag text="you’re in" tone="lime" /> : null}
-        {g.my_rsvp === 'waitlisted' ? <Tag text="waitlisted" tone="yellow" /> : null}
+        {g.my_rsvp === 'waitlisted' ? <Tag text="waitlisted" /> : null}
       </View>
 
       <Text style={s.note}>“{g.note}”</Text>
@@ -143,7 +140,7 @@ export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, o
       ) : null}
       {!onGamePage ? (
         <Pressable onPress={toggle} hitSlop={6} style={{ alignSelf: 'center', marginTop: 10, paddingHorizontal: 16, paddingVertical: 4 }} accessibilityRole="button">
-          <Text style={s.link}>{open ? 'show less' : 'show more'}</Text>
+          <Text style={s.link}>{open ? 'Show less' : 'Show more'}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -155,8 +152,7 @@ const FootLink = ({ text, onPress }: { text: string; onPress: () => void }) => (
 );
 
 const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: 22, borderWidth: 2.5, borderColor: C.ink, padding: 16, marginBottom: 22, ...pop(5) },
-  need: { position: 'absolute', right: 14, top: -17, zIndex: 1 },
+  card: { backgroundColor: C.card, borderRadius: 22, borderWidth: 1.5, borderColor: C.ink, padding: 16, marginBottom: 22 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { color: C.text, fontSize: 21, lineHeight: 23, fontWeight: '800', letterSpacing: -0.6 },
   sub: { color: C.textDim, fontSize: 14, fontWeight: '600', marginTop: 3 },
@@ -164,13 +160,13 @@ const s = StyleSheet.create({
   note: { color: C.text, fontSize: 16, lineHeight: 22, fontWeight: '500', marginTop: 12 },
   small: { color: C.textDim, fontSize: 13, fontWeight: '600' },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
-  track: { flex: 1, height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, overflow: 'hidden' },
+  track: { flex: 1, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.card, overflow: 'hidden' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   half: { flexGrow: 1, flexBasis: 120 },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 8 },
   link: { color: C.textDim, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderWidth: 2, borderColor: C.ink, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10 },
-  tile: { width: 54, height: 54, borderRadius: 14, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10 },
+  tile: { width: 54, height: 54, borderRadius: 14, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
   tileTime: { fontSize: 17, lineHeight: 19, fontWeight: '800', letterSpacing: -0.6, color: C.ink },
   tileHalf: { fontSize: 11, fontWeight: '800', color: C.ink },
   rowTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3, color: C.text },

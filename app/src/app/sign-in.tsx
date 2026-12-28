@@ -4,10 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, SportIcon } from '@/components/icons';
 import { Text, TextInput } from '@/components/text';
-import { Button, field, Sticker } from '@/components/ui';
+import { Button, field } from '@/components/ui';
 import { alert } from '@/lib/alert';
 import { friendlyError, supabase } from '@/lib/supabase';
-import { C, pop, sportColor } from '@/lib/theme';
+import { C } from '@/lib/theme';
 
 /** "lebron james" → "lebronjames_482" (fits the username rule: 2–30 of a-z 0-9 _ .) */
 function makeUsername(name: string) {
@@ -50,12 +50,11 @@ export default function SignIn() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.wrap}>
         <View style={s.balls} aria-hidden>
           {(['Basketball', 'Volleyball', 'Soccer'] as const).map((sp, i) => (
-            <View key={sp} style={[s.ball, { backgroundColor: sportColor(sp), transform: [{ rotate: `${[-10, 6, -4][i]}deg` }, { translateY: [4, -6, 5][i] }] }]}><SportIcon sport={sp} size={34} /></View>
+            <View key={sp} style={[s.ball, i === 0 && { backgroundColor: C.accent }]}><SportIcon sport={sp} size={30} /></View>
           ))}
         </View>
         <View style={{ alignSelf: 'flex-start' }}>
           <Text style={s.brand} accessibilityRole="header">{'pickup\npulse'}</Text>
-          <Sticker text="near OSU" tilt={7} size={15} style={{ position: 'absolute', left: 172, top: 0 }} />
         </View>
         <Text style={s.tag}>See who’s playing right now, and jump in.</Text>
         <Text style={s.label}>What should players call you?</Text>
@@ -79,13 +78,13 @@ export default function SignIn() {
 const s = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'center', padding: 24, maxWidth: 440, width: '100%', alignSelf: 'center' },
   balls: { flexDirection: 'row', gap: 10, marginBottom: 26 },
-  ball: { width: 62, height: 62, borderRadius: 31, borderWidth: 2.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', ...pop(3) },
+  ball: { backgroundColor: C.card, width: 56, height: 56, borderRadius: 28, borderWidth: 1.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   brand: { color: C.text, fontSize: 60, lineHeight: 54, fontWeight: '800', letterSpacing: -2.6 },
   tag: { color: C.textDim, fontSize: 17, fontWeight: '500', marginTop: 12, marginBottom: 28 },
   label: { color: C.text, fontSize: 16, fontWeight: '800', marginBottom: 8 },
   input: { ...field, minHeight: 54, fontSize: 18, marginBottom: 10 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, marginBottom: 12 },
-  box: { width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 28, height: 28, borderRadius: 9, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.accent },
   checkText: { color: C.text, fontSize: 16, fontWeight: '600' },
   fine: { color: C.textDim, fontSize: 13, marginTop: 18, lineHeight: 19 },

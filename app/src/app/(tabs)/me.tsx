@@ -5,12 +5,12 @@ import { useFocusEffect } from 'expo-router';
 
 import { HomeScreenHint } from '@/components/home-screen-hint';
 import { Text, TextInput } from '@/components/text';
-import { Avatar, Button, field, Label, Pill, TabFooter, Title } from '@/components/ui';
+import { Avatar, Button, field, Label, Pill, Title } from '@/components/ui';
 import { getPreciseFix } from '@/hooks/use-location';
 import { useUserId } from '@/hooks/use-session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { alert } from '@/lib/alert';
-import { C, SPORTS, TAB_SPACE } from '@/lib/theme';
+import { C, SPORTS } from '@/lib/theme';
 import { kmToMi, miToKm } from '@/lib/units';
 
 type Profile = { username: string; display_name: string; preferred_sports: string[]; total_checkins: number; total_games_posted: number };
@@ -60,14 +60,14 @@ export default function Me() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: TAB_SPACE + 20, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Avatar name={p.display_name} id={uid ?? p.username} size={60} />
           <View style={{ flex: 1, minWidth: 0 }}><Title>{p.display_name}</Title><Text style={s.dim}>@{p.username}</Text></View>
         </View>
         <View style={s.stats}>
-          {[['verified check-ins', p.total_checkins, C.mint], ['games posted', p.total_games_posted, C.orange]].map(([k, v, bg]) => (
-            <View key={k} style={[s.stat, { backgroundColor: bg as string }]}><Text style={s.statV}>{v}</Text><Text style={s.statK}>{k}</Text></View>
+          {[['Verified check-ins', p.total_checkins], ['Games posted', p.total_games_posted]].map(([k, v]) => (
+            <View key={k} style={s.stat}><Text style={s.statV}>{v}</Text><Text style={s.statK}>{k}</Text></View>
           ))}
         </View>
 
@@ -106,7 +106,6 @@ export default function Me() {
           [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out anyway', style: 'destructive', onPress: () => { supabase.auth.signOut(); } }],
         )} />
       </ScrollView>
-      <TabFooter />
     </SafeAreaView>
   );
 }
@@ -114,7 +113,7 @@ export default function Me() {
 const s = StyleSheet.create({
   dim: { color: C.textMuted, fontSize: 14 },
   stats: { flexDirection: 'row', gap: 10, marginVertical: 20 },
-  stat: { flex: 1, borderColor: C.ink, borderWidth: 2, borderRadius: 18, padding: 12 },
+  stat: { flex: 1, backgroundColor: C.card, borderRadius: 18, padding: 12 },
   statV: { color: C.ink, fontSize: 30, lineHeight: 32, fontWeight: '800', letterSpacing: -1 },
   statK: { color: C.ink, fontSize: 13, fontWeight: '600' },
   input: { ...field, marginBottom: 18 },

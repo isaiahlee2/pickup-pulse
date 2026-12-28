@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
 import { setDialogHost, type Dialog } from '@/lib/alert';
-import { C, pop } from '@/lib/theme';
+import { C } from '@/lib/theme';
 import { Text } from './text';
 import { Button } from './ui';
 
@@ -40,8 +40,8 @@ export function DialogHost() {
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(17,17,17,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  sheet: { width: '100%', maxWidth: 360, backgroundColor: C.card, borderWidth: 2.5, borderColor: C.ink, borderRadius: 24, padding: 20, ...pop(5) },
+  backdrop: { flex: 1, backgroundColor: 'rgba(28,29,33,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  sheet: { width: '100%', maxWidth: 360, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 24, padding: 20 },
   title: { color: C.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.6 },
   msg: { color: C.textDim, fontSize: 15, lineHeight: 21, marginTop: 6 },
 });

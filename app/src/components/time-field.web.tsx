@@ -11,7 +11,7 @@ export function TimeField({ minuteOfDay, onChange, invalid }: {
 }) {
   const value = `${pad(Math.floor(minuteOfDay / 60))}:${pad(minuteOfDay % 60)}`;
   const style: CSSProperties = {
-    width: '100%', boxSizing: 'border-box', background: invalid ? C.rose : C.card, color: C.ink, border: `2px solid ${C.ink}`, borderRadius: 14,
+    width: '100%', boxSizing: 'border-box', background: invalid ? C.rose : C.card, color: C.ink, border: `1.5px solid ${C.ink}`, borderRadius: 14,
     padding: '10px 14px', fontSize: 22, fontWeight: 800, fontFamily: FONT, colorScheme: 'light', minHeight: 54, margin: 0, WebkitAppearance: 'none',
   };
   return (

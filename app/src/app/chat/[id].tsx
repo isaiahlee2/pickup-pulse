@@ -145,7 +145,7 @@ export default function Chat() {
 }
 
 const s = StyleSheet.create({
-  bubble: { maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, borderWidth: 2, borderColor: C.ink },
+  bubble: { maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, borderWidth: 1.5, borderColor: C.ink },
   mine: { backgroundColor: C.accent, borderBottomRightRadius: 5 },
   theirs: { backgroundColor: C.card, borderBottomLeftRadius: 5 },
   time: { color: C.textMuted, fontSize: 12, marginTop: 3, marginHorizontal: 6 },

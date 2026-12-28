@@ -46,7 +46,7 @@ export function PlayersList({ gameId, gameStatus, version, now, myId }: {
   const here = players.filter((p) => p.arrived).length;
   return (
     <View style={s.box}>
-      <Text style={s.head}>who’s coming</Text>
+      <Text style={s.head}>Who’s coming</Text>
       <Text style={s.count}>{players.length} on the app{here ? ` · ${here} checked in` : ''}</Text>
       <View style={s.grid}>
         {players.map((p) => {
@@ -72,7 +72,7 @@ const s = StyleSheet.create({
   head: { color: C.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
   count: { color: C.textDim, fontSize: 13, marginTop: 1, marginBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  player: { flexGrow: 1, flexBasis: '45%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderWidth: 2, borderColor: C.ink, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 10 },
+  player: { flexGrow: 1, flexBasis: '45%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 10 },
   name: { color: C.text, fontSize: 15, fontWeight: '800' },
   status: { fontSize: 13, fontWeight: '700' },
 });

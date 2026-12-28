@@ -16,18 +16,18 @@ import type { FeedGame } from '@/lib/types';
 export default function GamePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const myId = useUserId();
-  const { coords, permission } = useApproxLocation();
+  const { coords } = useApproxLocation();
+  const lat = coords?.lat ?? null, lng = coords?.lng ?? null;
   const [game, setGame] = useState<FeedGame | null | undefined>(undefined);
   const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     if (!myId) return;
-    const located = permission === 'granted';
-    const { data } = await supabase.rpc('get_game', {
-      p_game_id: id, p_lat: located ? coords.lat : null, p_lng: located ? coords.lng : null,
+        const { data } = await supabase.rpc('get_game', {
+      p_game_id: id, p_lat: lat, p_lng: lng,
     });
     setGame(((data ?? []) as FeedGame[])[0] ?? null);
-  }, [id, coords.lat, coords.lng, permission, myId]);
+  }, [id, lat, lng, myId]);
 
   useEffect(() => {
     if (!myId) return;

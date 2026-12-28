@@ -13,7 +13,7 @@ import { SessionProvider, useSession } from '@/hooks/use-session';
 import { registerForPush } from '@/lib/push';
 import { goBackOr } from '@/lib/nav';
 import { supabase } from '@/lib/supabase';
-import { C, pop } from '@/lib/theme';
+import { C } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -83,7 +83,7 @@ function BackOrFeed({ canGoBack }: { canGoBack?: boolean }) {
   return (
     <Pressable onPress={() => goBackOr()} hitSlop={8} style={st.back} accessibilityRole="button" accessibilityLabel={canGoBack ? 'Back' : 'Go to games'}>
       <Icon name="left" size={17} width={2.8} />
-      <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>{canGoBack ? 'back' : 'games'}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>{canGoBack ? 'Back' : 'Games'}</Text>
     </Pressable>
   );
 }
@@ -105,7 +105,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 const st = StyleSheet.create({
-  back: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 38, paddingLeft: 9, paddingRight: 13, marginLeft: 14, borderRadius: 19, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, ...pop(2) },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 38, paddingLeft: 9, paddingRight: 13, marginLeft: 14, borderRadius: 19, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.card },
 });
 
 export default function RootLayout() {
