@@ -1,46 +1,42 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { C } from '@/lib/theme';
+import { isInstalled, isIOS } from '@/lib/web-push';
 import { Icon } from './icons';
 import { Text } from './text';
 
-const KEY = 'pp_home_hint_dismissed';
+const KEY = 'pp_install_hint';
+const shouldShow = () => {
+  try { return isIOS() && !isInstalled() && window.localStorage.getItem(KEY) !== '1'; } catch { return false; }
+};
 
-function shouldShow(): boolean {
-  if (Platform.OS !== 'web') return false;
-  try {
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    const standalone = (navigator as unknown as { standalone?: boolean }).standalone === true
-      || window.matchMedia('(display-mode: standalone)').matches;
-    return ios && !standalone && window.localStorage.getItem(KEY) !== '1';
-  } catch {
-    return false;
-  }
-}
-
-/** iPhone Safari only: one-time tip to save the site to the home screen so it opens like an app. */
+/**
+ * iPhone browsers only. Points to the setup steps instead of saying "add to home screen" right here,
+ * because the home screen version starts signed out: people need to save their account first.
+ */
 export function HomeScreenHint() {
   const [show, setShow] = useState(shouldShow);
-
   if (!show) return null;
   const dismiss = () => {
     setShow(false);
-    try { window.localStorage.setItem(KEY, '1'); } catch { /* storage unavailable — just hide */ }
+    try { window.localStorage.setItem(KEY, '1'); } catch { /* just hide it */ }
   };
-
   return (
     <View style={s.box}>
-      <Text style={s.text}>
-        <Text style={{ fontWeight: '800', color: C.text }}>Make it an app: </Text>
-        tap the Share button below, then <Text style={{ fontWeight: '800', color: C.text }}>Add to Home Screen</Text>.
-      </Text>
-      <Pressable onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Dismiss"><Icon name="x" size={18} width={2.8} /></Pressable>
+      <Pressable onPress={() => router.push('/alerts')} style={s.main} accessibilityRole="button">
+        <Icon name="bell" size={20} />
+        <Text style={s.text}><Text style={{ fontWeight: '700' }}>Put it on your home screen</Text> and get notified about games.</Text>
+      </Pressable>
+      <Pressable onPress={dismiss} style={s.x} accessibilityRole="button" accessibilityLabel="Dismiss"><Icon name="x" size={18} width={2.6} /></Pressable>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.soft, borderRadius: 16, padding: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 12 },
-  text: { flex: 1, color: C.text, fontSize: 14, lineHeight: 20 },
+  box: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.soft, borderRadius: 16, marginHorizontal: 16, marginTop: 8, marginBottom: 12 },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingVertical: 12 },
+  text: { flex: 1, color: C.text, fontSize: 15, lineHeight: 20 },
+  x: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

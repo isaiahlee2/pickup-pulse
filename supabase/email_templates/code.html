@@ -1,0 +1,9 @@
+<!-- Paste into BOTH templates in Supabase → Authentication → Emails: "Magic link or OTP" and "Change email address".
+     Subject for both:  {{ .Token }} is your Pickup Pulse code
+     The app asks for a code, so the email must contain {{ .Token }}. Supabase's default only has a link. -->
+<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1C1D21;max-width:440px;margin:0 auto;padding:32px 24px">
+  <p style="font-size:20px;font-weight:800;letter-spacing:-0.5px;margin:0 0 24px">pickup pulse</p>
+  <p style="font-size:16px;line-height:24px;margin:0 0 16px">Here’s your code:</p>
+  <p style="font-size:34px;font-weight:800;letter-spacing:6px;background:#D3EE6E;border-radius:14px;padding:16px 20px;margin:0 0 20px;text-align:center">{{ .Token }}</p>
+  <p style="font-size:14px;line-height:21px;color:#4A4D55;margin:0">Type it into Pickup Pulse to finish. If you didn’t ask for this, ignore it and nothing happens.</p>
+</div>

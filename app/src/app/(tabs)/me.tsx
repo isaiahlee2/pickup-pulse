@@ -1,34 +1,34 @@
 import { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { Link, router, useFocusEffect } from 'expo-router';
 
-import { HomeScreenHint } from '@/components/home-screen-hint';
-import { Text, TextInput } from '@/components/text';
+import { Group, NavRow } from '@/components/nav-row';
+import { FONT, Text, TextInput } from '@/components/text';
 import { Avatar, Button, field, Label, Pill, Title } from '@/components/ui';
-import { getPreciseFix } from '@/hooks/use-location';
-import { useUserId } from '@/hooks/use-session';
+import { useSession } from '@/hooks/use-session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { alert } from '@/lib/alert';
 import { C, SPORTS } from '@/lib/theme';
-import { kmToMi, miToKm } from '@/lib/units';
+import { pushState, type PushState } from '@/lib/web-push';
 
 type Profile = { username: string; display_name: string; preferred_sports: string[]; total_checkins: number; total_games_posted: number };
-type Settings = { home_lat: number | null; home_lng: number | null; notify_nearby_games: boolean; notify_friends: boolean; notify_still_going: boolean; notify_radius_km: number; push_token: string | null };
 
 export default function Me() {
-  const uid = useUserId();
+  const { session } = useSession();
+  const uid = session?.user.id ?? null;
+  const email = session?.user.email;
   const [p, setP] = useState<Profile | null>(null);
-  const [st, setSt] = useState<Settings | null>(null);
+  const [push, setPush] = useState<PushState | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     if (!uid) return;
-    const [{ data: prof }, { data: set }] = await Promise.all([
+    const [{ data: prof }, state] = await Promise.all([
       supabase.from('users').select('username, display_name, preferred_sports, total_checkins, total_games_posted').eq('id', uid).single(),
-      supabase.from('user_settings').select('home_lat, home_lng, notify_nearby_games, notify_friends, notify_still_going, notify_radius_km, push_token').eq('user_id', uid).single(),
+      pushState().catch((): PushState => 'unsupported'),
     ]);
-    setP(prof as Profile); setSt(set as Settings);
+    setP(prof as Profile); setPush(state);
   }, [uid]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -41,21 +41,8 @@ export default function Me() {
     if (error) alert('Couldn\'t save', error.message.includes('users_username_key') ? 'That username is taken.' : friendlyError(error));
     else alert('Saved');
   }
-  async function setSetting(patch: Partial<Settings>) {
-    if (!uid || !st) return;
-    setSt({ ...st, ...patch });
-    const { error } = await supabase.from('user_settings').update(patch).eq('user_id', uid);
-    if (error) { alert('Couldn\'t save', friendlyError(error)); load(); }
-  }
-  async function setHome() {
-    try {
-      const fix = await getPreciseFix();
-      await setSetting({ home_lat: fix.lat, home_lng: fix.lng });
-      alert('Home area set', 'You\'ll hear about games near here. (Only you can see this.)');
-    } catch (e) { alert('Location needed', friendlyError(e)); }
-  }
 
-  if (!p || !st) return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} />;
+  if (!p) return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} />;
   const toggleSport = (sp: string) => setP({ ...p, preferred_sports: p.preferred_sports.includes(sp) ? p.preferred_sports.filter((x) => x !== sp) : [...p.preferred_sports, sp] });
 
   return (
@@ -71,7 +58,10 @@ export default function Me() {
           ))}
         </View>
 
-        <HomeScreenHint />
+        <Group>
+          <NavRow first icon={email ? 'check' : 'alert'} label={email ? 'Account' : 'Save your account'} detail={email ?? 'It only lives in this browser right now'} onPress={() => router.push('/account')} />
+          <NavRow icon="bell" label="Notifications" detail={push === 'on' ? 'On for this device' : push === 'blocked' ? 'Blocked in your browser' : 'Off on this device'} onPress={() => router.push('/alerts')} />
+        </Group>
         <Label>Name</Label>
         <TextInput accessibilityLabel="Name" style={s.input} value={p.display_name} onChangeText={(t) => setP({ ...p, display_name: t })} />
         <Label>Username (friends add you with this)</Label>
@@ -80,31 +70,10 @@ export default function Me() {
         <View style={s.wrap}>{SPORTS.map((sp) => <Pill key={sp} label={sp} sport={sp} active={p.preferred_sports.includes(sp)} onPress={() => toggleSport(sp)} />)}</View>
         <Button label="Save profile" onPress={saveProfile} loading={saving} />
 
-        <View style={{ height: 28 }} />
-        <Label>Notifications</Label>
-        {!st.push_token ? <Text style={s.warn}>{Platform.OS === 'web' ? 'Phone notifications come with the App Store version. For now, alerts land in your Inbox (the bell on the Games tab).' : 'Push isn’t active on this build yet (Expo Go can’t receive push). In-app alerts still work.'}</Text> : null}
-        {([['notify_nearby_games', 'Games posted near me'], ['notify_friends', 'Crew invites & requests'], ['notify_still_going', '"Still going?" for my games']] as const).map(([key, label]) => (
-          <View key={key} style={s.switchRow}>
-            <Text style={s.setting}>{label}</Text>
-            <Switch value={st[key]} onValueChange={(v) => setSetting({ [key]: v })} accessibilityLabel={label} trackColor={{ true: C.accent, false: C.disabled }} thumbColor={C.ink} {...({ activeThumbColor: C.ink } as object)} />
-          </View>
-        ))}
-        <View style={s.switchRow}>
-          <Text style={s.setting}>Alert radius: {kmToMi(st.notify_radius_km)} mi</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="" icon="minus" accessibilityLabel="Smaller radius" variant="secondary" onPress={() => setSetting({ notify_radius_km: miToKm(Math.max(1, kmToMi(st.notify_radius_km) - 1)) })} />
-            <Button label="" icon="plus" accessibilityLabel="Bigger radius" variant="secondary" onPress={() => setSetting({ notify_radius_km: miToKm(Math.min(30, kmToMi(st.notify_radius_km) + 1)) })} />
-          </View>
+        <View style={s.legal}>
+          <Link href="/privacy" style={s.link}>Privacy</Link>
+          <Link href="/terms" style={s.link}>Terms</Link>
         </View>
-        <View style={{ height: 8 }} />
-        <Button variant="secondary" icon="pin" label={st.home_lat ? 'Update my home area' : 'Set my home area for alerts'} onPress={setHome} />
-
-        <View style={{ height: 28 }} />
-        <Button variant="danger" label="Sign out" onPress={() => alert(
-          'Sign out?',
-          'Your account has no email or password, so signing out means you can\'t get back into it. Your games and crew stay behind.',
-          [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out anyway', style: 'destructive', onPress: () => { supabase.auth.signOut(); } }],
-        )} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -118,7 +87,6 @@ const s = StyleSheet.create({
   statK: { color: C.ink, fontSize: 13, fontWeight: '600' },
   input: { ...field, marginBottom: 18 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
-  setting: { color: C.text, fontSize: 16, fontWeight: '500', flex: 1, paddingRight: 12 },
-  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
-  warn: { color: C.textDim, fontSize: 14, lineHeight: 20, marginBottom: 8 },
+  legal: { flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 28 },
+  link: { color: C.textDim, fontSize: 15, textDecorationLine: 'underline', fontFamily: FONT, padding: 8 },
 });
