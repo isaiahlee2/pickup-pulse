@@ -1,5 +1,7 @@
 # START HERE — Windows + iPhone
 
+> **Older setup notes (v2).** The app now ships as a website, so you don't need Apple's $99 enrollment or email sign-in codes. For the current steps, see `README.md`.
+
 If a step shows an error, screenshot it or copy the text and send it to Claude. Don't try to fix it yourself.
 
 ---

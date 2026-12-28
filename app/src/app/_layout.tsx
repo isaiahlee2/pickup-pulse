@@ -1,19 +1,23 @@
 import * as Notifications from 'expo-notifications';
-import { DarkTheme, router, Stack, ThemeProvider, useGlobalSearchParams, usePathname, useSegments, type ErrorBoundaryProps, type Href } from 'expo-router';
+import { DefaultTheme, router, Stack, ThemeProvider, useGlobalSearchParams, usePathname, useSegments, type ErrorBoundaryProps, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { DialogHost } from '@/components/dialog-host';
+import { Icon } from '@/components/icons';
+import { FONT, Text } from '@/components/text';
+import { Button, Empty } from '@/components/ui';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { registerForPush } from '@/lib/push';
 import { goBackOr } from '@/lib/nav';
 import { supabase } from '@/lib/supabase';
-import { C } from '@/lib/theme';
+import { C, pop } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, primary: C.orange, text: C.text, border: C.border } };
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.bg, card: C.bg, primary: C.ink, text: C.text, border: C.bg } };
 
 function Gate() {
   const { session, loading } = useSession();
@@ -56,7 +60,7 @@ function Gate() {
   const redirecting = (!session && !onSignIn) || (!!session && onSignIn);
   return (
     <>
-    <Stack screenOptions={{ headerStyle: { backgroundColor: C.bg }, headerTintColor: C.text, contentStyle: { backgroundColor: C.bg }, headerLeft: BackOrFeed }}>
+    <Stack screenOptions={{ headerStyle: { backgroundColor: C.bg }, headerTintColor: C.text, headerShadowVisible: false, headerTitleAlign: 'center', headerTitleStyle: { fontFamily: FONT, fontWeight: '800', fontSize: 18 }, contentStyle: { backgroundColor: C.bg }, headerLeft: BackOrFeed }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       <Stack.Screen name="check-in" options={{ presentation: 'modal', title: 'Check in' }} />
@@ -74,12 +78,12 @@ function Gate() {
   );
 }
 
-/** Header button on every non-tab screen: back if there's history, otherwise "Feed" (e.g. opened from a shared link). */
+/** Header button on every non-tab screen: back if there's history, otherwise "games" (e.g. opened from a shared link). */
 function BackOrFeed({ canGoBack }: { canGoBack?: boolean }) {
   return (
-    <Pressable onPress={() => goBackOr()} hitSlop={10} style={{ paddingHorizontal: 12, paddingVertical: 6 }}
-      accessibilityRole="button" accessibilityLabel={canGoBack ? 'Back' : 'Go to feed'}>
-      <Text style={{ color: C.orange, fontSize: 16, fontWeight: '600' }}>{canGoBack ? '‹ Back' : '‹ Feed'}</Text>
+    <Pressable onPress={() => goBackOr()} hitSlop={8} style={st.back} accessibilityRole="button" accessibilityLabel={canGoBack ? 'Back' : 'Go to games'}>
+      <Icon name="left" size={17} width={2.8} />
+      <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>{canGoBack ? 'back' : 'games'}</Text>
     </Pressable>
   );
 }
@@ -90,27 +94,27 @@ function BackOrFeed({ canGoBack }: { canGoBack?: boolean }) {
  */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
-      <Text style={{ fontSize: 40 }}>😵</Text>
-      <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>Something went wrong on this screen.</Text>
-      <Text style={{ color: C.textFaint, fontSize: 12, textAlign: 'center' }}>{String(error?.message ?? error).slice(0, 200)}</Text>
-      <Pressable onPress={() => { router.replace('/'); retry(); }} style={{ backgroundColor: C.orange, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 28, marginTop: 8 }}
-        accessibilityRole="button">
-        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>Back to the feed</Text>
-      </Pressable>
-      <Pressable onPress={() => { if (Platform.OS === 'web') window.location.reload(); else retry(); }} hitSlop={8} accessibilityRole="button">
-        <Text style={{ color: C.textMuted, textDecorationLine: 'underline', fontSize: 13 }}>Reload</Text>
-      </Pressable>
+    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <Empty icon="alert" title="Something went wrong on this screen." sub={String(error?.message ?? error).slice(0, 200)} />
+      <View style={{ width: '100%', maxWidth: 320, gap: 10 }}>
+        <Button label="Back to games" onPress={() => { router.replace('/'); retry(); }} />
+        <Button label="Reload" variant="secondary" onPress={() => { if (Platform.OS === 'web') window.location.reload(); else retry(); }} />
+      </View>
     </View>
   );
 }
+
+const st = StyleSheet.create({
+  back: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 38, paddingLeft: 9, paddingRight: 13, marginLeft: 14, borderRadius: 19, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, ...pop(2) },
+});
 
 export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <SessionProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Gate />
+        <DialogHost />
       </SessionProvider>
     </ThemeProvider>
   );

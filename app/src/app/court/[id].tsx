@@ -1,17 +1,19 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { GameCard } from '@/components/game-card';
+import { Text } from '@/components/text';
 import { TrendsList } from '@/components/trends-list';
-import { Button, Empty } from '@/components/ui';
+import { Button, SportBadge, Title } from '@/components/ui';
+import { NotHere } from '@/components/not-here';
 import { useFeed } from '@/hooks/use-feed';
 import { useApproxLocation } from '@/hooks/use-location';
 import { useUserId } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
 import { courtUrl, openDirections, shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
-import { C, sportIcon } from '@/lib/theme';
+import { C } from '@/lib/theme';
 import type { Location } from '@/lib/types';
 
 /**
@@ -32,7 +34,7 @@ export default function CourtPage() {
   }, [id, myId]);
 
   const here = games.filter((g) => g.location_id === id);
-  if (court === null) return <Empty icon="🤷" title="Court not found." />;
+  if (court === null) return <NotHere title="Court not found." />;
   if (!court) return null;
 
   const share = async () => {
@@ -43,19 +45,21 @@ export default function CourtPage() {
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={s.wrap}>
       <Stack.Screen options={{ title: court.name }} />
-      <Text style={s.title}>{court.name}</Text>
-      <Text style={s.sub}>{court.sport_types.map((x) => `${sportIcon(x)} ${x}`).join('  ')}{court.is_indoor ? '  · Indoor' : ''}</Text>
+      <Title>{court.name}</Title>
+      <View style={s.sports}>
+        {court.sport_types.map((x) => <SportBadge key={x} sport={x} size={38} />)}
+        <Text style={s.sub}>{court.sport_types.join(', ')}{court.is_indoor ? ' · indoor' : ''}</Text>
+      </View>
       <View style={s.row}>
-        <Button style={{ flex: 1 }} label="Post a game here" onPress={() => router.push({ pathname: '/post', params: { court: court.id } })} />
+        <Button style={{ flex: 1 }} icon="plus" label="Post a game here" onPress={() => router.push({ pathname: '/post', params: { court: court.id } })} />
       </View>
       <View style={s.row}>
         <Button style={{ flex: 1 }} variant="secondary" label="Directions" onPress={() => openDirections(court.lat, court.lng, court.name)} />
         <Button style={{ flex: 1 }} variant="secondary" label="Share court" onPress={share} />
       </View>
 
-      <Text style={s.h}>{here.length ? `Happening here (${here.length})` : 'Nothing posted here right now'}</Text>
+      <Text style={s.h}>{here.length ? 'happening here' : 'nothing posted here right now'}</Text>
       {here.map((g) => <GameCard key={g.id} game={g} now={now} myId={myId} onChanged={reload} fromCampus={permission !== 'granted'} />)}
-      {!here.length ? <Empty icon="🏟️" title="Be the first — post a game here." /> : null}
       <TrendsList sport="All" locationId={court.id} />
     </ScrollView>
   );
@@ -63,8 +67,8 @@ export default function CourtPage() {
 
 const s = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 40, maxWidth: 640, width: '100%', alignSelf: 'center' },
-  title: { color: C.text, fontSize: 24, fontWeight: '800' },
-  sub: { color: C.textMuted, fontSize: 13, marginTop: 4, marginBottom: 14 },
-  row: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  h: { color: C.text, fontSize: 16, fontWeight: '700', marginTop: 18, marginBottom: 10 },
+  sports: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginBottom: 18 },
+  sub: { color: C.textDim, fontSize: 15, fontWeight: '600', flex: 1, marginLeft: 4 },
+  row: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  h: { color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, marginTop: 14, marginBottom: 24 },
 });

@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { goBackOr } from '@/lib/nav';
-import { Button } from '@/components/ui';
+import { Text } from '@/components/text';
+import { Button, Choice, Empty } from '@/components/ui';
 import { getPreciseFix } from '@/hooks/use-location';
 import { useLocations } from '@/hooks/use-locations';
 import { metersBetween } from '@/lib/geo';
@@ -53,28 +54,25 @@ export default function CheckIn() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: C.card }} contentContainerStyle={{ padding: 20 }}>
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
       <Text style={s.sub}>Verify you’re at the court. Posts with 3+ verified check-ins earn the ✓ badge.</Text>
 
-      {phase === 'locating' ? <Status icon="📡" text="Getting a precise GPS fix…" sub="Stepping outside helps" /> : null}
+      {phase === 'locating' ? <Empty icon="locate" title="finding you…" sub="Stepping outside helps." /> : null}
       {fix && phase !== 'locating' ? <Text style={s.acc}>GPS accuracy ±{formatFeet(fix.accuracy)}{fix.accuracy > 60 ? ' — weak signal, results may be off' : ''}</Text> : null}
 
       {phase === 'ready' && !gameId ? (
         <View style={{ marginVertical: 12 }}>
           {nearby.map((l) => (
-            <Pressable key={l.id} onPress={() => setPick(l.id)} style={[s.loc, chosen === l.id && s.locOn]}>
-              <Text style={{ color: chosen === l.id ? C.orange : C.textDim, fontSize: 14 }}>{l.name}</Text>
-              <Text style={{ color: C.textFaint, fontSize: 12 }}>{formatFeet(l.dist)}</Text>
-            </Pressable>
+            <Choice key={l.id} label={l.name} detail={formatFeet(l.dist)} on={chosen === l.id} onPress={() => setPick(l.id)} />
           ))}
         </View>
       ) : null}
 
-      {phase === 'sending' ? <Status icon="📡" text="Verifying…" /> : null}
+      {phase === 'sending' ? <Empty icon="locate" title="checking…" /> : null}
       {phase === 'done' && result ? (
-        <Status icon={result.verified ? '✅' : '❌'} text={messageFor(result)} color={result.verified ? C.green : C.red} />
+        <Empty icon={result.verified ? 'check' : 'pin'} title={result.verified ? 'you’re checked in' : 'not quite there'} sub={messageFor(result)} />
       ) : null}
-      {phase === 'error' ? <Status icon="⚠️" text={err ?? 'Something went wrong'} color={C.red} /> : null}
+      {phase === 'error' ? <Empty icon="alert" title="that didn’t work" sub={err ?? 'Something went wrong'} /> : null}
 
       <View style={{ gap: 8, marginTop: 12 }}>
         {phase === 'ready' ? <Button label="Verify my location" onPress={submit} disabled={!gameId && !chosen} /> : null}
@@ -85,19 +83,7 @@ export default function CheckIn() {
   );
 }
 
-function Status({ icon, text, sub, color = C.textDim }: { icon: string; text: string; sub?: string; color?: string }) {
-  return (
-    <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-      <Text style={{ fontSize: 40 }}>{icon}</Text>
-      <Text style={{ color, fontSize: 15, fontWeight: '600', marginTop: 8, textAlign: 'center' }}>{text}</Text>
-      {sub ? <Text style={{ color: C.textFaint, fontSize: 12, marginTop: 4 }}>{sub}</Text> : null}
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  sub: { color: C.textMuted, fontSize: 13, marginBottom: 8 },
-  acc: { color: C.textFaint, fontSize: 12, marginTop: 4 },
-  loc: { flexDirection: 'row', justifyContent: 'space-between', padding: 12, borderRadius: 12, backgroundColor: C.cardAlt, borderWidth: 1.5, borderColor: C.border, marginBottom: 6 },
-  locOn: { borderColor: C.orange, backgroundColor: 'rgba(255,107,53,0.08)' },
+  sub: { color: C.textDim, fontSize: 15, lineHeight: 21, marginBottom: 8 },
+  acc: { color: C.textMuted, fontSize: 13, marginTop: 4 },
 });

@@ -1,17 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text, TextInput } from '@/components/text';
 import { TimeField } from '@/components/time-field';
-import { Button, Label, NumberField, Pill } from '@/components/ui';
+import { Button, Choice, field, Label, NumberField, Pill, Title } from '@/components/ui';
 import { useApproxLocation } from '@/hooks/use-location';
 import { useLocations } from '@/hooks/use-locations';
 import { useUserId } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
 import { metersBetween } from '@/lib/geo';
 import { friendlyError, supabase } from '@/lib/supabase';
-import { C, SKILL_LEVELS, SPORTS, sportIcon } from '@/lib/theme';
+import { C, SKILL_LEVELS, SPORTS } from '@/lib/theme';
 import { formatMiles } from '@/lib/units';
 
 type When = 'now' | 'today' | 'tomorrow' | 'day2';
@@ -29,6 +30,7 @@ const dayName = (offset: number) => {
 
 export default function Post() {
   const uid = useUserId();
+  const insets = useSafeAreaInsets();
   const locations = useLocations();
   const { coords, permission } = useApproxLocation();
   const { court } = useLocalSearchParams<{ court?: string }>();
@@ -86,35 +88,32 @@ export default function Post() {
     if (error) return alert('Couldn’t post', friendlyError(error));
     setNote(''); setOtherSport(''); setPickedLoc(null);
     if (court) router.setParams({ court: undefined });
-    alert('Posted 🔥', 'Share the link in your group chats to fill it faster.');
+    alert('Posted!', 'Share the link in your group chats to fill it faster.');
     router.push({ pathname: '/game/[id]', params: { id: (data as { id: string }).id } });
   }
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <Text style={s.title}>Post a game</Text>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+          <Title style={{ marginBottom: 18 }}>post a game</Title>
 
           <Label>Sport</Label>
           <View style={s.wrap}>
-            {SPORTS.map((sp) => <Pill key={sp} label={`${sportIcon(sp)} ${sp}`} active={sport === sp} onPress={() => setSport(sp)} />)}
-            <Pill label="🏅 Other" active={sport === 'Other'} onPress={() => setSport('Other')} />
+            {SPORTS.map((sp) => <Pill key={sp} label={sp} sport={sp} active={sport === sp} onPress={() => setSport(sp)} />)}
+            <Pill label="Other" sport="Other" active={sport === 'Other'} onPress={() => setSport('Other')} />
           </View>
           {sport === 'Other' ? (
             <TextInput style={[s.input, { marginTop: -6 }]} value={otherSport} onChangeText={setOtherSport} maxLength={24}
-              placeholder="Spikeball, hockey, cricket…" placeholderTextColor={C.textFaint} autoFocus accessibilityLabel="Sport name" />
+              placeholder="Spikeball, hockey, cricket…" autoFocus accessibilityLabel="Sport name" />
           ) : null}
 
           <Label>Where</Label>
           {permission !== 'granted' ? <Text style={[s.dim, { marginTop: -4, marginBottom: 8 }]}>Distances are from campus — turn on location to sort by where you are.</Text> : null}
           <View style={{ marginBottom: 18 }}>
             {visibleCourts.map((l) => (
-              <Pressable key={l.id} onPress={() => { setPickedLoc(l.id); if (court) router.setParams({ court: undefined }); }}
-                style={[s.loc, locId === l.id && s.on]} accessibilityRole="radio" accessibilityState={{ checked: locId === l.id }}>
-                <Text style={{ color: locId === l.id ? C.orange : C.textDim, fontSize: 14, fontWeight: '600', flex: 1 }} numberOfLines={1}>{l.name}</Text>
-                <Text style={s.dim}>{l.sport_types.map(sportIcon).join(' ')} · {formatMiles(l.km)}</Text>
-              </Pressable>
+              <Choice key={l.id} label={l.name} detail={formatMiles(l.km) ?? undefined} on={locId === l.id}
+                onPress={() => { setPickedLoc(l.id); if (court) router.setParams({ court: undefined }); }} />
             ))}
             {courts.length > 3 ? (
               <Pressable onPress={() => setShowAllCourts(!showAllCourts)} hitSlop={8} style={{ paddingVertical: 6 }}>
@@ -125,9 +124,9 @@ export default function Post() {
 
           <Label>When</Label>
           <View style={s.grid}>
-            {([['now', '🟢 Right now'], ['today', 'Later today'], ['tomorrow', 'Tomorrow'], ['day2', dayName(2)]] as [When, string][]).map(([id, text]) => (
-              <Pressable key={id} onPress={() => setWhen(id)} style={[s.whenBtn, when === id && s.on]} accessibilityRole="radio" accessibilityState={{ checked: when === id }}>
-                <Text style={{ color: when === id ? C.orange : '#888', fontWeight: '600', fontSize: 13 }}>{text}</Text>
+            {([['now', 'Right now'], ['today', 'Later today'], ['tomorrow', 'Tomorrow'], ['day2', dayName(2)]] as [When, string][]).map(([id, text]) => (
+              <Pressable key={id} onPress={() => setWhen(id)} style={[s.whenBtn, when === id && { backgroundColor: C.accent }]} accessibilityRole="radio" accessibilityState={{ checked: when === id }}>
+                <Text style={{ color: C.ink, fontWeight: when === id ? '800' : '600', fontSize: 15 }}>{text}</Text>
               </Pressable>
             ))}
           </View>
@@ -147,13 +146,13 @@ export default function Post() {
 
           <Label>Note (optional)</Label>
           <TextInput style={[s.input, s.note]} multiline maxLength={300} value={note} onChangeText={setNote}
-            placeholder="Running 5s, winners stay. Bring a dark shirt." placeholderTextColor={C.textFaint} accessibilityLabel="Note" />
+            placeholder="Running 5s, winners stay. Bring a dark shirt." accessibilityLabel="Note" />
         </ScrollView>
 
         {/* Always-visible post bar: no scrolling to the bottom to find the button */}
-        <View style={s.bar}>
+        <View style={[s.bar, { marginBottom: insets.bottom + 88 }]}>
           <Text style={s.summary} numberOfLines={1}>
-            {sportIcon(sportName || 'Other')} {sportName || 'Other'} · {loc?.name ?? 'no court yet'} · {whenLabel} · need {need}
+            {sportName || 'Other'} · {loc?.name ?? 'no court yet'} · {whenLabel} · need {need}
           </Text>
           <Button label={blocker ?? 'Post game'} onPress={submit} loading={busy} disabled={!!blocker} />
         </View>
@@ -163,16 +162,13 @@ export default function Post() {
 }
 
 const s = StyleSheet.create({
-  title: { color: C.text, fontSize: 20, fontWeight: '700', marginBottom: 16 },
-  dim: { color: C.textFaint, fontSize: 12 },
-  link: { color: C.textMuted, fontSize: 13, textDecorationLine: 'underline' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginBottom: 18 },
-  loc: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, minHeight: 48, borderRadius: 12, backgroundColor: C.cardAlt, borderWidth: 1.5, borderColor: C.border, marginBottom: 6 },
-  on: { borderColor: C.orange, backgroundColor: 'rgba(255,107,53,0.08)' },
+  dim: { color: C.textDim, fontSize: 14, lineHeight: 19 },
+  link: { color: C.textDim, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  whenBtn: { flexBasis: '45%', flexGrow: 1, padding: 12, minHeight: 44, borderRadius: 10, borderWidth: 1.5, borderColor: '#252525', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  input: { backgroundColor: C.card, borderWidth: 1.5, borderColor: '#252525', borderRadius: 10, color: C.text, fontSize: 15, padding: 12, marginBottom: 18 },
-  note: { minHeight: 72, textAlignVertical: 'top' },
-  bar: { borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.bg, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 8 },
-  summary: { color: C.textMuted, fontSize: 12, textAlign: 'center' },
+  whenBtn: { flexBasis: '45%', flexGrow: 1, padding: 12, minHeight: 48, borderRadius: 14, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  input: { ...field, marginBottom: 20 },
+  note: { minHeight: 84, textAlignVertical: 'top' },
+  bar: { paddingHorizontal: 16, paddingTop: 8, gap: 6, maxWidth: 512, width: '100%', alignSelf: 'center' },
+  summary: { color: C.textDim, fontSize: 13, fontWeight: '600', textAlign: 'center' },
 });

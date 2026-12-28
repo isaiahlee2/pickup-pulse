@@ -1,9 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 
 import { GameCard } from '@/components/game-card';
-import { Button, Empty } from '@/components/ui';
+import { NotHere } from '@/components/not-here';
+import { Text } from '@/components/text';
+import { Button } from '@/components/ui';
 import { useApproxLocation } from '@/hooks/use-location';
 import { useUserId } from '@/hooks/use-session';
 import { supabase } from '@/lib/supabase';
@@ -40,13 +42,10 @@ export default function GamePage() {
 
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={s.wrap}>
-      <Stack.Screen options={{ title: game ? `${game.sport} at ${game.location_name}` : 'Game' }} />
-      {game === undefined ? <ActivityIndicator color={C.orange} style={{ marginTop: 40 }} /> : null}
+      <Stack.Screen options={{ title: game ? game.sport : 'Game' }} />
+      {game === undefined ? <ActivityIndicator color={C.ink} style={{ marginTop: 40 }} /> : null}
       {game === null ? (
-        <View>
-          <Empty icon="🤷" title="This game isn’t available." sub="It may have been removed." />
-          <Button label="See what’s live" onPress={() => router.replace('/')} />
-        </View>
+        <NotHere title="This game isn’t available." sub="It may have been removed." />
       ) : null}
       {game ? (
         <>
@@ -61,6 +60,6 @@ export default function GamePage() {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 16, paddingBottom: 40, maxWidth: 640, width: '100%', alignSelf: 'center' },
-  tip: { color: C.textFaint, fontSize: 12, textAlign: 'center', marginTop: 4 },
+  wrap: { padding: 16, paddingTop: 26, paddingBottom: 40, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  tip: { color: C.textDim, fontSize: 14, textAlign: 'center', marginTop: 2 },
 });

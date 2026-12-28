@@ -1,34 +1,41 @@
-// Carried over from the web prototype so the app looks the same.
+/** Sticker Pop: thick black outlines, hard shadows, one lime accent, pastel sports. */
 export const C = {
-  bg: '#0a0a0a',
-  card: '#141414',
-  cardAlt: '#0e0e0e',
-  border: '#1e1e1e',
-  borderStrong: '#2a2a2a',
-  text: '#f0f0f0',
-  textDim: '#aaaaaa',
-  textMuted: '#777777',
-  textFaint: '#555555',
-  orange: '#ff6b35',
-  orangeDeep: '#e85d26',
-  gold: '#f7c948',
-  green: '#22c55e',
-  amber: '#f59e0b',
-  red: '#ef4444',
-  blue: '#3b82f6',
-  indigo: '#818cf8',
-  orangeTint: 'rgba(255,107,53,0.10)',
-  greenTint: 'rgba(34,197,94,0.08)',
-  blueTint: 'rgba(59,130,246,0.10)',
-  redTint: 'rgba(239,68,68,0.10)',
+  bg: '#E6E1FF',
+  card: '#FFFFFF',
+  cardAlt: '#F5F2FF',
+  ink: '#111111',
+  text: '#111111',
+  textDim: '#3B3B3B',
+  textMuted: '#55505F',
+  placeholder: '#6B6577',
+  disabled: '#D9D4EA',
+  accent: '#C6F432',
+  pink: '#FF5FA2',
+  orange: '#FFB86B',
+  yellow: '#FFE76B',
+  blue: '#9FD8FF',
+  mint: '#B9F5C9',
+  rose: '#FFC9C2',
+  greenText: '#136B32',
+  dangerText: '#B3261E',
+  warnText: '#A33A00',
 } as const;
 
+/** The hard offset shadow that makes things look like stickers */
+export const pop = (n: number) => ({ boxShadow: `${n}px ${n}px 0px ${C.ink}` });
+
+/** Room the floating tab bar needs at the bottom of a scrolling screen */
+export const TAB_SPACE = 108;
+
 export const SPORTS = ['Basketball', 'Soccer', 'Volleyball', 'Pickleball', 'Football', 'Tennis', 'Ultimate', 'Softball'] as const;
-export const SPORT_ICONS: Record<string, string> = {
-  Basketball: '🏀', Soccer: '⚽', Volleyball: '🏐', Pickleball: '🏓', Football: '🏈', Tennis: '🎾', Ultimate: '🥏', Softball: '🥎',
+const SPORT_COLORS: Record<string, string> = {
+  Basketball: C.orange, Soccer: C.mint, Volleyball: C.yellow, Pickleball: C.blue,
+  Football: '#E8B48F', Tennis: '#DDF58A', Ultimate: '#FFB3D4', Softball: C.rose,
 };
-/** Anything typed into "Other" (Spikeball, hockey, …) gets the medal */
-export const sportIcon = (sport: string) => SPORT_ICONS[sport] ?? '🏅';
+/** Anything typed into "Other" (Spikeball, hockey, …) gets lilac */
+export const sportColor = (sport: string) => SPORT_COLORS[sport] ?? '#CFC6FF';
+/** "Basketball" is a mouthful on a sticker */
+export const sportWord = (sport: string) => (sport === 'Basketball' ? 'Hoops' : sport);
 export const isListedSport = (sport: string) => (SPORTS as readonly string[]).includes(sport);
 export const SKILL_LEVELS = ['Any', 'Casual', 'Intermediate', 'Competitive'] as const;
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Empty } from '@/components/ui';
+import { Text } from '@/components/text';
+import { Avatar, Button, Empty, SportBadge, Sticker } from '@/components/ui';
 import { alert } from '@/lib/alert';
 import { friendlyError, supabase } from '@/lib/supabase';
-import { C, sportIcon } from '@/lib/theme';
+import { C } from '@/lib/theme';
 import type { PlayerProfile } from '@/lib/types';
 
 /**
@@ -23,8 +24,8 @@ export default function Profile() {
   }, [id]);
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
 
-  if (p === undefined) return <ActivityIndicator color={C.orange} style={{ marginTop: 40 }} />;
-  if (p === null) return <Empty icon="🤷" title="Player not found." />;
+  if (p === undefined) return <ActivityIndicator color={C.ink} style={{ marginTop: 40 }} />;
+  if (p === null) return <Empty icon="shrug" title="Player not found." />;
 
   const act = async (fn: () => PromiseLike<{ error: unknown }>) => {
     setBusy(true); const { error } = await fn(); setBusy(false);
@@ -38,14 +39,14 @@ export default function Profile() {
   const unblock = () => act(() => supabase.rpc('remove_or_block_friend', { p_user_id: p.user_id, p_block: false }));
 
   const since = new Date(p.member_since).toLocaleDateString([], { month: 'short', year: 'numeric' });
-  const stats: [string, number][] = [['Games posted', p.games_posted], ['Games joined', p.games_joined], ['Verified check-ins', p.verified_checkins]];
+  const stats: [string, number][] = [['games posted', p.games_posted], ['games joined', p.games_joined], ['verified check-ins', p.verified_checkins]];
 
   return (
-    <ScrollView style={{ backgroundColor: C.card }} contentContainerStyle={s.wrap}>
-      <View style={s.avatar}><Text style={s.initials}>{p.display_name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</Text></View>
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={s.wrap}>
+      <View style={{ alignSelf: 'center' }}><Avatar name={p.display_name} id={p.user_id} size={84} /></View>
       <Text style={s.name}>{p.display_name}</Text>
       <Text style={s.dim}>@{p.username} · on Pickup Pulse since {since}</Text>
-      {p.preferred_sports.length ? <Text style={s.sports}>{p.preferred_sports.map((x) => `${sportIcon(x)} ${x}`).join('  ')}</Text> : null}
+      {p.preferred_sports.length ? <View style={s.sports} accessibilityLabel={p.preferred_sports.join(', ')}>{p.preferred_sports.map((x) => <SportBadge key={x} sport={x} size={36} />)}</View> : null}
 
       <View style={s.stats}>
         {stats.map(([k, v]) => <View key={k} style={s.stat}><Text style={s.statV}>{v}</Text><Text style={s.statK}>{k}</Text></View>)}
@@ -56,7 +57,7 @@ export default function Profile() {
       {p.relation === 'none' ? <Button label="Add to crew" onPress={addOrAccept} loading={busy} /> : null}
       {p.relation === 'incoming' ? <Button label="Accept crew request" onPress={addOrAccept} loading={busy} /> : null}
       {p.relation === 'requested' ? <Button variant="secondary" label="Request sent" onPress={() => {}} disabled /> : null}
-      {p.relation === 'friends' ? <Text style={s.crew}>🤝 In your crew</Text> : null}
+      {p.relation === 'friends' ? <Sticker text="in your crew" bg={C.mint} tilt={-3} style={{ alignSelf: 'center', marginBottom: 16 }} /> : null}
       {p.relation === 'friends' ? <Button label="Message" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: p.user_id } })} /> : null}
       {p.relation === 'blocked' ? <Button variant="secondary" label="Unblock" onPress={unblock} loading={busy} /> : null}
 
@@ -72,16 +73,13 @@ export default function Profile() {
 
 const s = StyleSheet.create({
   wrap: { padding: 20, paddingBottom: 40, alignItems: 'stretch', maxWidth: 520, width: '100%', alignSelf: 'center' },
-  avatar: { width: 72, height: 72, borderRadius: 20, backgroundColor: 'rgba(255,107,53,0.12)', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-  initials: { color: C.orange, fontSize: 26, fontWeight: '800' },
-  name: { color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 10 },
-  dim: { color: C.textMuted, fontSize: 13, textAlign: 'center', marginTop: 2 },
-  sports: { color: C.textDim, fontSize: 13, textAlign: 'center', marginTop: 8 },
-  stats: { flexDirection: 'row', gap: 8, marginTop: 18 },
-  stat: { flex: 1, backgroundColor: C.cardAlt, borderColor: C.border, borderWidth: 1, borderRadius: 12, padding: 12, alignItems: 'center' },
-  statV: { color: C.orange, fontSize: 22, fontWeight: '800' },
-  statK: { color: C.textMuted, fontSize: 11, textAlign: 'center', marginTop: 2 },
-  note: { color: C.textFaint, fontSize: 12, marginTop: 10, marginBottom: 16, textAlign: 'center' },
-  crew: { color: C.green, fontSize: 15, fontWeight: '700', textAlign: 'center', paddingVertical: 10 },
-  row: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  name: { color: C.text, fontSize: 28, fontWeight: '800', letterSpacing: -1, textAlign: 'center', marginTop: 10 },
+  dim: { color: C.textDim, fontSize: 14, textAlign: 'center', marginTop: 2 },
+  sports: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 20 },
+  stat: { flex: 1, backgroundColor: C.card, borderColor: C.ink, borderWidth: 2, borderRadius: 18, padding: 12, alignItems: 'center' },
+  statV: { color: C.text, fontSize: 28, lineHeight: 30, fontWeight: '800', letterSpacing: -1 },
+  statK: { color: C.textDim, fontSize: 13, lineHeight: 16, fontWeight: '600', textAlign: 'center', marginTop: 2 },
+  note: { color: C.textDim, fontSize: 14, lineHeight: 20, marginTop: 14, marginBottom: 18, textAlign: 'center' },
+  row: { flexDirection: 'row', gap: 10, marginTop: 14 },
 });

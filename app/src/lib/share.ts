@@ -3,7 +3,7 @@ import { Linking, Platform, Share } from 'react-native';
 /** The site's own address — follows the Netlify domain automatically if it's renamed. */
 export function siteOrigin(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;
-  return process.env.EXPO_PUBLIC_SITE_URL ?? 'https://peppy-rolypoly-743940.netlify.app';
+  return process.env.EXPO_PUBLIC_SITE_URL ?? 'https://pickuppulse.app';
 }
 export const gameUrl = (id: string) => `${siteOrigin()}/game/${id}`;
 export const courtUrl = (id: string) => `${siteOrigin()}/court/${id}`;

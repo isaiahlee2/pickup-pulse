@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { C } from '@/lib/theme';
+import { TextInput } from './text';
+import { field } from './ui';
 
 /** "6:30 pm", "6pm", "18:30" → minutes after midnight, or null */
 export function parseTime(text: string): number | null {
@@ -26,13 +28,11 @@ export function TimeField({ minuteOfDay, onChange, invalid }: {
   const [text, setText] = useState(label(minuteOfDay));
   const parsed = parseTime(text);
   return (
-    <TextInput style={[s.input, (invalid || parsed === null) && { borderColor: C.red, color: C.red }]}
-      value={text} placeholder="6:30 PM" placeholderTextColor={C.textFaint} accessibilityLabel="Game time"
+    <TextInput style={[s.input, (invalid || parsed === null) && { backgroundColor: C.rose }]}
+      value={text} placeholder="6:30 PM" accessibilityLabel="Game time"
       onChangeText={(t) => { setText(t); const p = parseTime(t); if (p !== null) onChange(p); }}
       onBlur={() => { if (parsed !== null) setText(label(parsed)); }} />
   );
 }
 
-const s = StyleSheet.create({
-  input: { backgroundColor: C.card, borderWidth: 1.5, borderColor: '#252525', borderRadius: 10, color: C.text, padding: 12, fontSize: 20, fontWeight: '700' },
-});
+const s = StyleSheet.create({ input: { ...field, fontSize: 22, fontWeight: '800' } });

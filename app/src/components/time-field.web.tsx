@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { C } from '@/lib/theme';
+import { FONT } from './text';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -10,9 +11,8 @@ export function TimeField({ minuteOfDay, onChange, invalid }: {
 }) {
   const value = `${pad(Math.floor(minuteOfDay / 60))}:${pad(minuteOfDay % 60)}`;
   const style: CSSProperties = {
-    width: '100%', boxSizing: 'border-box', background: C.card, color: invalid ? C.red : C.text,
-    border: `1.5px solid ${invalid ? C.red : '#252525'}`, borderRadius: 10, padding: '12px 14px',
-    fontSize: 20, fontWeight: 700, fontFamily: 'inherit', colorScheme: 'dark', minHeight: 48,
+    width: '100%', boxSizing: 'border-box', background: invalid ? C.rose : C.card, color: C.ink, border: `2px solid ${C.ink}`, borderRadius: 14,
+    padding: '10px 14px', fontSize: 22, fontWeight: 800, fontFamily: FONT, colorScheme: 'light', minHeight: 54, margin: 0, WebkitAppearance: 'none',
   };
   return (
     <input type="time" aria-label="Game time" value={value} step={300} style={style}
