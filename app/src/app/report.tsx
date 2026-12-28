@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { goBackOr } from '@/lib/nav';
-import { Button } from '@/components/ui';
+import { Text, TextInput } from '@/components/text';
+import { Button, Choice, field, Title } from '@/components/ui';
 import { useUserId } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -41,16 +42,13 @@ export default function Report() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: C.card }} contentContainerStyle={s.wrap}>
-      <Text style={s.q}>What’s wrong?</Text>
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={s.wrap}>
+      <Title style={{ marginBottom: 16 }}>what’s wrong?</Title>
       {REASONS.map(([key, label]) => (
-        <Pressable key={key} onPress={() => setReason(key)} style={[s.opt, reason === key && s.on]}
-          accessibilityRole="radio" accessibilityState={{ checked: reason === key }}>
-          <Text style={{ color: reason === key ? C.orange : C.textDim, fontSize: 15 }}>{label}</Text>
-        </Pressable>
+        <Choice key={key} label={label} on={reason === key} onPress={() => setReason(key)} />
       ))}
       <TextInput style={s.input} value={details} onChangeText={setDetails} maxLength={500} multiline
-        placeholder="Anything else? (optional)" placeholderTextColor={C.textFaint} accessibilityLabel="Details" />
+        placeholder="Anything else? (optional)" accessibilityLabel="Details" />
       <Button label="Send report" onPress={send} disabled={!reason} loading={busy} />
       <Text style={s.fine}>If someone is in danger, call 911.</Text>
     </ScrollView>
@@ -59,9 +57,6 @@ export default function Report() {
 
 const s = StyleSheet.create({
   wrap: { padding: 20, paddingBottom: 40, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  q: { color: C.text, fontSize: 18, fontWeight: '700', marginBottom: 12 },
-  opt: { padding: 14, minHeight: 48, borderRadius: 12, backgroundColor: C.cardAlt, borderWidth: 1.5, borderColor: C.border, marginBottom: 6, justifyContent: 'center' },
-  on: { borderColor: C.orange, backgroundColor: 'rgba(255,107,53,0.08)' },
-  input: { backgroundColor: C.cardAlt, borderWidth: 1.5, borderColor: C.border, borderRadius: 10, color: C.text, padding: 12, fontSize: 14, marginVertical: 12, minHeight: 72, textAlignVertical: 'top' },
-  fine: { color: C.textFaint, fontSize: 12, textAlign: 'center', marginTop: 12 },
+  input: { ...field, marginVertical: 12, minHeight: 84, textAlignVertical: 'top' },
+  fine: { color: C.textDim, fontSize: 14, textAlign: 'center', marginTop: 14 },
 });

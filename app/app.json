@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pickuppulse",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.pickuppulse.app",
@@ -16,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0a0a0a",
+        "backgroundColor": "#E6E1FF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -37,7 +37,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0a0a0a",
+          "backgroundColor": "#E6E1FF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -51,7 +51,7 @@
       [
         "expo-notifications",
         {
-          "color": "#ff6b35"
+          "color": "#C6F432"
         }
       ]
     ],
@@ -59,6 +59,6 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#0a0a0a"
+    "backgroundColor": "#E6E1FF"
   }
 }

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 
-import { Button } from '@/components/ui';
+import { Icon } from '@/components/icons';
+import { Text, TextInput } from '@/components/text';
+import { Avatar, Button, CountBadge, Empty, field, TabFooter, Title } from '@/components/ui';
 import { useUserId } from '@/hooks/use-session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { alert } from '@/lib/alert';
 import { copyText, shareLink, siteOrigin } from '@/lib/share';
-import { C } from '@/lib/theme';
+import { C, TAB_SPACE } from '@/lib/theme';
 import type { Conversation, CrewMember } from '@/lib/types';
 
 export default function Crew() {
@@ -56,7 +58,7 @@ export default function Crew() {
   async function add() {
     const { data, error } = await supabase.rpc('send_friend_request', { p_username: username.trim().replace(/^@/, '') });
     if (error) return alert('Hmm', friendlyError(error));
-    alert(data?.status === 'accepted' ? 'You\'re now crew 🤝' : 'Request sent');
+    alert(data?.status === 'accepted' ? 'You’re now crew' : 'Request sent');
     setUsername(''); load();
   }
   async function respond(m: CrewMember, accept: boolean) {
@@ -72,30 +74,26 @@ export default function Crew() {
     ]);
   }
 
-  const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
-
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ padding: 16 }}>
-        <Text style={s.title}>Your crew</Text>
+      <View style={s.top}>
+        <Title style={{ marginBottom: 14 }}>your crew</Title>
         <View style={s.addRow}>
-          <TextInput style={s.input} placeholder="Add by @username" placeholderTextColor={C.textFaint}
-            autoCapitalize="none" value={username} onChangeText={setUsername} onSubmitEditing={add} />
+          <TextInput style={s.input} placeholder="Add by @username"
+            accessibilityLabel="Add by username" autoCorrect={false} autoCapitalize="none" value={username} onChangeText={setUsername} onSubmitEditing={add} />
           <Button label="Add" onPress={add} disabled={username.trim().length < 2} style={{ paddingHorizontal: 18 }} />
         </View>
       </View>
       <FlatList
         data={crew}
         keyExtractor={(m) => m.friendship_id}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={C.orange} />}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: TAB_SPACE, maxWidth: 640, width: '100%', alignSelf: 'center' }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={C.ink} />}
         ListEmptyComponent={loading ? null : (
-          <View style={s.empty}>
-            <Text style={{ fontSize: 40, marginBottom: 12 }}>👥</Text>
-            <Text style={s.emptyTitle}>No crew yet.</Text>
-            <Text style={s.emptySub}>Your crew sees when you post or join a game. Send friends your link and have them add you.</Text>
+          <View>
+            <Empty icon="crew" title="no crew yet" sub="Your crew sees when you post or join a game. Send friends your link and have them add you." />
             {me ? (
-              <View style={{ width: '100%', gap: 8, marginTop: 18 }}>
+              <View style={{ gap: 12 }}>
                 <Button label="Share my invite link" onPress={shareMe} />
                 <Button label={`Copy my username · @${me}`} variant="secondary" onPress={copyMe} />
               </View>
@@ -115,46 +113,40 @@ export default function Crew() {
               accessibilityRole="button" accessibilityLabel={friends ? `Message ${m.display_name}${chat?.unread ? `, ${chat.unread} unread` : ''}` : m.display_name}>
               <Pressable onPress={() => router.push({ pathname: '/profile/[id]', params: { id: m.user_id } })} hitSlop={4}
                 accessibilityRole="button" accessibilityLabel={`${m.display_name}'s profile`}>
-                <View style={[s.avatar, m.active_game_id && { backgroundColor: 'rgba(255,107,53,0.12)' }]}>
-                  <Text style={{ color: m.active_game_id ? C.orange : C.textMuted, fontWeight: '700' }}>{initials(m.display_name)}</Text>
+                <View>
+                  <Avatar name={m.display_name} id={m.user_id} size={44} />
                   {m.active_game_id ? <View style={s.onDot} /> : null}
                 </View>
               </Pressable>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.name} numberOfLines={1}>{m.display_name}</Text>
-                <Text style={[s.status, chat?.unread ? { color: C.text, fontWeight: '600' } : m.active_game_label && !chat ? { color: C.green } : null]} numberOfLines={1}>
+                <Text style={[s.status, chat?.unread ? { color: C.text, fontWeight: '800' } : m.active_game_label && !chat ? { color: C.greenText, fontWeight: '700' } : null]} numberOfLines={1}>
                   {sub}
                 </Text>
               </View>
               {m.incoming ? (
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  <Button label="✓" onPress={() => respond(m, true)} style={{ paddingHorizontal: 14 }} />
-                  <Button label="✕" variant="secondary" onPress={() => respond(m, false)} style={{ paddingHorizontal: 14 }} />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button label="" icon="check" accessibilityLabel={`Accept ${m.display_name}`} onPress={() => respond(m, true)} />
+                  <Button label="" icon="x" accessibilityLabel={`Decline ${m.display_name}`} variant="secondary" onPress={() => respond(m, false)} />
                 </View>
               ) : friends ? (
-                chat?.unread ? <View style={s.unread}><Text style={s.unreadText}>{chat.unread > 9 ? '9+' : chat.unread}</Text></View>
-                  : <Text style={{ fontSize: 18, opacity: 0.6 }}>💬</Text>
+                chat?.unread ? <CountBadge n={chat.unread} /> : <Icon name="chat" size={22} />
               ) : null}
             </Pressable>
           );
         }}
       />
+      <TabFooter />
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  title: { color: C.text, fontSize: 20, fontWeight: '700', marginBottom: 12 },
-  addRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, backgroundColor: C.card, borderWidth: 1.5, borderColor: '#252525', borderRadius: 12, color: C.text, paddingHorizontal: 14, fontSize: 15 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 8 },
-  avatar: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' },
-  onDot: { position: 'absolute', bottom: -2, right: -2, width: 12, height: 12, borderRadius: 6, backgroundColor: C.green, borderWidth: 2.5, borderColor: C.card },
-  name: { color: C.text, fontSize: 15, fontWeight: '600' },
-  status: { color: C.textFaint, fontSize: 12, marginTop: 2 },
-  unread: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  unreadText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  empty: { alignItems: 'center', paddingVertical: 40, paddingHorizontal: 12 },
-  emptyTitle: { color: C.textDim, fontSize: 15, textAlign: 'center' },
-  emptySub: { color: C.textFaint, fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 19 },
+  top: { padding: 16, paddingBottom: 18, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  addRow: { flexDirection: 'row', gap: 10 },
+  input: { ...field, flex: 1, minWidth: 0 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderColor: C.ink, borderWidth: 2, borderRadius: 18, padding: 12, marginBottom: 10 },
+  onDot: { position: 'absolute', bottom: -2, right: -2, width: 15, height: 15, borderRadius: 8, backgroundColor: C.accent, borderWidth: 2, borderColor: C.ink },
+  name: { color: C.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  status: { color: C.textDim, fontSize: 14, marginTop: 1 },
 });

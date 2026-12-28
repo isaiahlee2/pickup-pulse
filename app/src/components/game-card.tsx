@@ -1,23 +1,28 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { alert } from '@/lib/alert';
-import { formatStart, glow, timerBar } from '@/lib/game-time';
-import { gameUrl, openDirections, shareLink } from '@/lib/share';
-import { friendlyError, supabase } from '@/lib/supabase';
-import { C, sportIcon } from '@/lib/theme';
+import { useGameActions } from '@/hooks/use-game-actions';
+import { formatStart, timerBar } from '@/lib/game-time';
+import { openDirections } from '@/lib/share';
+import { C, pop, sportColor, sportWord } from '@/lib/theme';
 import type { FeedGame } from '@/lib/types';
 import { formatMiles } from '@/lib/units';
+import { EtaPicker } from './eta-picker';
 import { PlayersList } from './players-list';
-import { Button, Tag } from './ui';
+import { Text } from './text';
+import { Button, SportBadge, Sticker, Tag } from './ui';
 
-const ETAS = [
-  { label: 'I’m here', min: 0 },
-  { label: '~5 min', min: 5 },
-  { label: '~15 min', min: 15 },
-  { label: '~30 min', min: 30 },
-];
+const isActive = (g: FeedGame) => g.status === 'upcoming' || g.status === 'live' || g.status === 'check';
+export const canCheckIn = (g: FeedGame, now: number) =>
+  isActive(g) && (g.status !== 'upcoming' || new Date(g.game_start_time).getTime() - now < 30 * 60_000);
+
+/** "7:00" over "PM · today" for the little time tile */
+function timeTile(iso: string) {
+  const d = new Date(iso);
+  const [time, half] = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).split(' ');
+  return { time: time.replace(':00', ''), half: half ?? '', day: formatStart(iso).split(' ')[0] };
+}
 
 export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, onGamePage = false, fromCampus = false }: {
   game: FeedGame; now: number; myId: string | null; onChanged: () => void; defaultOpen?: boolean; onGamePage?: boolean;
@@ -25,178 +30,150 @@ export function GameCard({ game: g, now, myId, onChanged, defaultOpen = false, o
   fromCampus?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [askEta, setAskEta] = useState(false);
-  const [bump, setBump] = useState(0);
+  const act = useGameActions(g, onChanged);
   const mine = g.creator_id === myId;
-  const active = g.status === 'upcoming' || g.status === 'live' || g.status === 'check';
-  const bar = timerBar(g, now);
-  const gl = glow(g.checkin_count);
+  const active = isActive(g);
   const inGame = g.my_rsvp === 'confirmed' || g.my_rsvp === 'waitlisted';
+  const upcoming = g.status === 'upcoming';
   const dist = formatMiles(g.distance_km);
-  const miles = dist && fromCampus ? `${dist} from campus` : dist;
-  const checkInOpen = active && (g.status !== 'upcoming' || new Date(g.game_start_time).getTime() - now < 30 * 60_000);
+  const miles = dist && fromCampus ? `${dist} from campus` : dist ? `${dist} away` : null;
+  const need = g.spots_open > 0 ? `need ${g.spots_open}` : 'full';
+  const toggle = onGamePage ? undefined : () => setOpen(!open);
 
-  const statusLine = {
-    upcoming: { color: C.blue, text: formatStart(g.game_start_time) },
-    live: { color: C.green, text: 'Happening now' },
-    check: { color: C.amber, text: 'Still going?' },
-    ended: { color: C.textFaint, text: 'Ended' },
-    cancelled: { color: C.textFaint, text: 'Cancelled' },
-  }[g.status];
-
-  async function run(key: string, fn: () => PromiseLike<{ data: unknown; error: unknown }>, success?: (d: any) => string | null) {
-    setBusy(key);
-    const { data, error } = await fn();
-    setBusy(null);
-    if (error) return alert('Hmm', friendlyError(error));
-    const msg = success?.(data);
-    if (msg) alert(msg);
-    setBump((b) => b + 1);
-    onChanged();
+  // Games that haven't started stay small until you tap them
+  if (upcoming && !open) {
+    const t = timeTile(g.game_start_time);
+    return (
+      <Pressable onPress={toggle} style={s.row} accessibilityRole="button" accessibilityState={{ expanded: false }}
+        accessibilityLabel={`${g.sport} at ${g.location_name}, ${formatStart(g.game_start_time)}, ${need}`}>
+        <View style={[s.tile, { backgroundColor: sportColor(g.sport) }]}>
+          <Text style={s.tileTime} numberOfLines={1}>{t.time}</Text>
+          <Text style={s.tileHalf}>{t.half}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.rowTitle} numberOfLines={1}>{g.sport}</Text>
+          <Text style={s.rowSub} numberOfLines={1}>{g.location_name}</Text>
+          <Text style={s.rowSub} numberOfLines={1}>{t.day}{dist ? ` · ${dist}` : ''}</Text>
+        </View>
+        <Text style={s.rowNeed}>{mine ? 'yours' : g.my_rsvp === 'confirmed' ? 'you’re in' : need}</Text>
+      </Pressable>
+    );
   }
 
-  const join = (eta: number | null) => {
-    setAskEta(false);
-    return run('join', () => supabase.rpc('rsvp_join', eta === null ? { p_game_id: g.id } : { p_game_id: g.id, p_eta_minutes: eta }),
-      (d) => d?.status === 'waitlisted' ? 'Game’s full — you’re on the waitlist. You’ll get a notification if a spot opens.' : null);
-  };
-  // Live games ask "when will you get there?"; games that haven't started just need a yes
-  const tapIn = () => (g.status === 'upcoming' ? join(null) : setAskEta(true));
-  const leave = () => run('leave', () => supabase.rpc('rsvp_cancel', { p_game_id: g.id }));
-  const end = () => alert(g.status === 'upcoming' ? 'Cancel this game?' : 'End this game?',
-    'It comes off the feed for everyone.', [
-      { text: 'Keep it', style: 'cancel' },
-      { text: g.status === 'upcoming' ? 'Cancel game' : 'End game', style: 'destructive',
-        onPress: () => run('end', () => supabase.rpc('end_game', { p_game_id: g.id })) },
-    ]);
-  const share = async () => {
-    const when = g.status === 'upcoming' ? formatStart(g.game_start_time) : 'right now';
-    const need = g.spots_open > 0 ? `need ${g.spots_open}` : 'full';
-    const r = await shareLink({
-      title: `${g.sport} at ${g.location_name}`,
-      text: `${g.sport} at ${g.location_name}, ${when} — ${need}. Tap to join:`,
-      url: gameUrl(g.id),
-    });
-    if (r === 'copied') alert('Link copied', 'Paste it in any chat.');
-    if (r === 'failed') alert('Couldn’t share', gameUrl(g.id));
-  };
+  const status = {
+    upcoming: { text: formatStart(g.game_start_time), tone: 'yellow' as const },
+    live: { text: '● happening now', tone: 'green' as const },
+    check: { text: 'still going?', tone: 'yellow' as const },
+    ended: { text: 'ended', tone: 'neutral' as const },
+    cancelled: { text: 'cancelled', tone: 'neutral' as const },
+  }[g.status];
+  const bar = active ? timerBar(g, now) : null;
+  const head = (
+    <>
+      <SportBadge sport={g.sport} size={onGamePage ? 56 : 48} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[s.title, onGamePage && { fontSize: 28, lineHeight: 29, letterSpacing: -1 }]}>{sportWord(g.sport)} at {g.location_name}</Text>
+        {miles ? <Text style={s.sub}>{miles}</Text> : null}
+      </View>
+    </>
+  );
 
   return (
-    <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
-      style={[s.card, { borderColor: open ? C.orange : gl.borderColor, shadowOpacity: gl.shadowOpacity, shadowRadius: gl.shadowRadius, elevation: gl.elevation }, !active && { opacity: 0.7 }]}>
-      <View style={s.row}>
-        <View style={s.icon}><Text style={{ fontSize: 22 }}>{sportIcon(g.sport)}</Text></View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Pressable onPress={() => g.location_id && router.push({ pathname: '/court/[id]', params: { id: g.location_id } })} hitSlop={4}>
-            <Text style={s.loc} numberOfLines={1}>{g.location_name}</Text>
-          </Pressable>
-          <View style={[s.row, { marginTop: 2, flexWrap: 'wrap' }]}>
-            <View style={[s.dot, { backgroundColor: statusLine.color }]} />
-            <Text style={{ color: statusLine.color, fontSize: 12, fontWeight: g.status === 'check' ? '700' : '500' }}>{statusLine.text}</Text>
-            {miles ? <Text style={s.meta}> · {miles}</Text> : null}
-            <Text style={s.meta}> · </Text>
-            <Pressable onPress={() => router.push({ pathname: '/profile/[id]', params: { id: g.creator_id } })} hitSlop={6}
-              accessibilityRole="link" accessibilityLabel={`Posted by ${mine ? 'you' : g.creator_name}. View profile`}>
-              <Text style={[s.meta, s.who]}>{mine ? 'you' : g.creator_name}</Text>
-            </Pressable>
-          </View>
-        </View>
-        <Text style={[s.need, g.spots_open > 0 ? { backgroundColor: C.orangeTint, color: C.orange } : { backgroundColor: C.redTint, color: C.red }]}>
-          {g.spots_open > 0 ? `Need ${g.spots_open}` : 'Full'}
-        </Text>
+    <View style={[s.card, onGamePage && { backgroundColor: sportColor(g.sport) }, !active && { backgroundColor: C.cardAlt }]}>
+      {active ? <Sticker text={g.spots_open > 0 ? `${need}!` : 'full'} bg={g.spots_open > 0 ? C.accent : C.rose} tilt={-6} size={18} style={s.need} /> : null}
+      {toggle ? (
+        <Pressable onPress={toggle} style={s.head} accessibilityRole="button" accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${g.sport} at ${g.location_name}. ${open ? 'Show less' : 'Show more'}`}>{head}</Pressable>
+      ) : <View style={s.head}>{head}</View>}
+
+      <View style={s.tags}>
+        <Tag text={status.text} tone={status.tone} />
+        <Tag text={`${g.total_players} there`} />
+        {g.current_rsvps > 0 ? <Tag text={`${g.current_rsvps} joined`} /> : null}
+        {g.skill_level !== 'Any' ? <Tag text={g.skill_level.toLowerCase()} /> : null}
+        {g.is_verified ? <Tag text="✓ verified" tone="green" /> : null}
+        {g.checkin_count >= 3 ? <Tag text={`${g.checkin_count} check-ins`} /> : null}
+        {g.friend_involved ? <Tag text="crew’s in" tone="pink" /> : null}
+        {g.my_rsvp === 'confirmed' ? <Tag text="you’re in" tone="lime" /> : null}
+        {g.my_rsvp === 'waitlisted' ? <Tag text="waitlisted" tone="yellow" /> : null}
       </View>
 
       <Text style={s.note}>“{g.note}”</Text>
-      {g.extend_reason ? <Text style={s.ext}>Extended: {g.extend_reason}</Text> : null}
-
-      <View style={s.tags}>
-        <Tag text={g.skill_level} />
-        <Tag text={g.current_rsvps > 0 ? `${g.total_players} there · ${g.current_rsvps} joined` : `${g.total_players} there`} />
-        {g.is_verified ? <Tag text="✓ Verified" tone="green" /> : null}
-        {g.checkin_count >= 3 ? <Tag text={`🔥 ${g.checkin_count} check-ins`} tone="indigo" /> : null}
-        {g.friend_involved ? <Tag text="👥 Crew’s in" tone="orange" /> : null}
-        {g.my_rsvp === 'confirmed' ? <Tag text="You’re in" tone="green" /> : null}
-        {g.my_rsvp === 'waitlisted' ? <Tag text="Waitlisted" /> : null}
-      </View>
+      {g.extend_reason ? <Text style={s.small}>Extended: {g.extend_reason}</Text> : null}
 
       {bar ? (
-        <View style={[s.row, { marginTop: 10, paddingLeft: 54 }]}>
-          <View style={s.track}><View style={{ width: `${Math.round(bar.pct * 100)}%`, height: '100%', backgroundColor: bar.color, borderRadius: 2 }} /></View>
-          <Text style={[s.meta, { marginLeft: 8, color: g.status === 'upcoming' ? C.blue : C.textFaint }]}>{bar.label}</Text>
+        <View style={s.barRow}>
+          <View style={s.track}><View style={{ width: `${Math.round(bar.pct * 100)}%`, height: '100%', backgroundColor: bar.color }} /></View>
+          <Text style={s.small}>{bar.label}</Text>
         </View>
       ) : null}
+
+      {active ? (
+        <View style={{ marginTop: 14 }}>
+          {act.askEta ? <EtaPicker onPick={act.join} onCancel={() => act.setAskEta(false)} /> : (
+            <View style={s.actions}>
+              {!mine && !inGame ? <Button style={{ flexGrow: 2, flexBasis: 150 }} label={g.spots_open > 0 ? (upcoming ? 'I’m down' : 'I’m in') : 'Join waitlist'} loading={act.busy === 'join'} onPress={act.tapIn} /> : null}
+              {(mine || inGame) && canCheckIn(g, now) ? <Button style={{ flexGrow: 2, flexBasis: 150 }} icon="pin" label="Check in" onPress={() => router.push({ pathname: '/check-in', params: { gameId: g.id } })} /> : null}
+              <Button style={s.half} variant="secondary" label="Directions" onPress={() => openDirections(g.location_lat, g.location_lng, g.location_name)} />
+              {open ? (
+                <>
+                  <Button style={s.half} variant="secondary" icon="share" label="Share link" onPress={act.share} />
+                  <Button style={s.half} variant="secondary" icon="invite" label="Invite crew" onPress={() => router.push({ pathname: '/invite', params: { gameId: g.id } })} />
+                  {!mine && !inGame && canCheckIn(g, now) ? <Button style={s.half} variant="secondary" icon="pin" label="Check in" onPress={() => router.push({ pathname: '/check-in', params: { gameId: g.id } })} /> : null}
+                  {!mine && inGame && !upcoming ? <Button style={s.half} variant="secondary" icon="clock" label="Update ETA" onPress={() => act.setAskEta(true)} /> : null}
+                  {!mine && inGame ? <Button style={s.half} variant="danger" label="Leave" loading={act.busy === 'leave'} onPress={act.leave} /> : null}
+                  {mine ? <Button style={s.half} variant="danger" label={upcoming ? 'Cancel game' : 'End game'} loading={act.busy === 'end'} onPress={act.end} /> : null}
+                </>
+              ) : null}
+            </View>
+          )}
+        </View>
+      ) : <Text style={[s.small, { marginTop: 12 }]}>This game is over.</Text>}
 
       {open ? (
-        <View>
-          {askEta ? (
-            <View style={s.etaBox}>
-              <Text style={s.etaQ}>When will you get there?</Text>
-              <View style={s.etaRow}>
-                {ETAS.map((e) => (
-                  <Pressable key={e.min} style={s.etaChip} onPress={() => join(e.min)} accessibilityRole="button">
-                    <Text style={s.etaText}>{e.label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Pressable onPress={() => setAskEta(false)} hitSlop={8}><Text style={s.linkTxt}>Cancel</Text></Pressable>
-            </View>
-          ) : active ? (
-            <View style={s.actions}>
-              {!mine && !inGame ? <Button style={s.full} variant={g.status === 'upcoming' ? 'blue' : 'primary'}
-                label={g.spots_open > 0 ? (g.status === 'upcoming' ? 'I’m down' : 'I’m in') : 'Join waitlist'} loading={busy === 'join'} onPress={tapIn} /> : null}
-              {checkInOpen ? <Button style={s.half} variant="secondary" label="📍 Check in" onPress={() => router.push({ pathname: '/check-in', params: { gameId: g.id } })} /> : null}
-              <Button style={s.half} variant="secondary" label="Directions" onPress={() => openDirections(g.location_lat, g.location_lng, g.location_name)} />
-              <Button style={s.half} variant="secondary" label="Share link" onPress={share} />
-              <Button style={s.half} variant="secondary" label="Invite crew" onPress={() => router.push({ pathname: '/invite', params: { gameId: g.id } })} />
-              {!mine && inGame && g.status !== 'upcoming' ? <Button style={s.half} variant="secondary" label="Update ETA" onPress={() => setAskEta(true)} /> : null}
-              {!mine && inGame ? <Button style={s.half} variant="danger" label="Leave" loading={busy === 'leave'} onPress={leave} /> : null}
-              {mine ? <Button style={s.half} variant="danger" label={g.status === 'upcoming' ? 'Cancel game' : 'End game'} loading={busy === 'end'} onPress={end} /> : null}
-            </View>
-          ) : (
-            <Text style={[s.meta, { marginTop: 12 }]}>This game is over.</Text>
-          )}
-
+        <>
           <PlayersList gameId={g.id} gameStatus={g.status} now={now} myId={myId}
-            version={`${g.current_rsvps}-${g.checkin_count}-${g.status}-${bump}`} />
-
+            version={`${g.current_rsvps}-${g.checkin_count}-${g.status}-${act.bump}`} />
           <View style={s.footer}>
-            {!onGamePage ? (
-              <Pressable onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} hitSlop={8}><Text style={s.linkTxt}>Game page</Text></Pressable>
-            ) : <View />}
-            {!mine ? (
-              <Pressable onPress={() => router.push({ pathname: '/report', params: { gameId: g.id, userId: g.creator_id } })} hitSlop={8}>
-                <Text style={s.linkTxt}>Report</Text>
-              </Pressable>
-            ) : null}
+            {!onGamePage ? <FootLink text="game page" onPress={() => router.push({ pathname: '/game/[id]', params: { id: g.id } })} /> : null}
+            {g.location_id ? <FootLink text="court page" onPress={() => router.push({ pathname: '/court/[id]', params: { id: g.location_id! } })} /> : null}
+            {!mine ? <FootLink text="report" onPress={() => router.push({ pathname: '/report', params: { gameId: g.id, userId: g.creator_id } })} /> : null}
           </View>
-        </View>
+        </>
       ) : null}
-    </Pressable>
+      {!onGamePage ? (
+        <Pressable onPress={toggle} hitSlop={6} style={{ alignSelf: 'center', marginTop: 10, paddingHorizontal: 16, paddingVertical: 4 }} accessibilityRole="button">
+          <Text style={s.link}>{open ? 'show less' : 'show more'}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
+const FootLink = ({ text, onPress }: { text: string; onPress: () => void }) => (
+  <Pressable onPress={onPress} hitSlop={10} accessibilityRole="link" style={{ paddingVertical: 6 }}><Text style={s.link}>{text}</Text></Pressable>
+);
+
 const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 12, shadowColor: C.orange, shadowOffset: { width: 0, height: 0 } },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  icon: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,107,53,0.08)', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  loc: { color: C.text, fontSize: 15, fontWeight: '600' },
-  dot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
-  meta: { color: C.textMuted, fontSize: 12 },
-  who: { textDecorationLine: 'underline', color: C.textDim },
-  need: { fontSize: 12, fontWeight: '700', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, overflow: 'hidden', marginLeft: 8 },
-  note: { color: '#ccc', fontSize: 14, lineHeight: 21, marginTop: 12, paddingLeft: 54 },
-  ext: { color: C.amber, fontSize: 12, fontStyle: 'italic', marginTop: 6, paddingLeft: 54 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, paddingLeft: 54 },
-  track: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#1a1a1a', overflow: 'hidden' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border },
-  full: { flexBasis: '100%' },
-  half: { flexGrow: 1, flexBasis: '45%' },
-  etaBox: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border, gap: 10 },
-  etaQ: { color: C.text, fontSize: 15, fontWeight: '700' },
-  etaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  etaChip: { flexGrow: 1, flexBasis: '45%', minHeight: 44, borderRadius: 12, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center' },
-  etaText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  linkTxt: { color: C.textMuted, fontSize: 13, textDecorationLine: 'underline', paddingVertical: 4 },
+  card: { backgroundColor: C.card, borderRadius: 22, borderWidth: 2.5, borderColor: C.ink, padding: 16, marginBottom: 22, ...pop(5) },
+  need: { position: 'absolute', right: 14, top: -17, zIndex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { color: C.text, fontSize: 21, lineHeight: 23, fontWeight: '800', letterSpacing: -0.6 },
+  sub: { color: C.textDim, fontSize: 14, fontWeight: '600', marginTop: 3 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  note: { color: C.text, fontSize: 16, lineHeight: 22, fontWeight: '500', marginTop: 12 },
+  small: { color: C.textDim, fontSize: 13, fontWeight: '600' },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
+  track: { flex: 1, height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.ink, backgroundColor: C.card, overflow: 'hidden' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  half: { flexGrow: 1, flexBasis: 120 },
+  footer: { flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 8 },
+  link: { color: C.textDim, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderWidth: 2, borderColor: C.ink, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10 },
+  tile: { width: 54, height: 54, borderRadius: 14, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  tileTime: { fontSize: 17, lineHeight: 19, fontWeight: '800', letterSpacing: -0.6, color: C.ink },
+  tileHalf: { fontSize: 11, fontWeight: '800', color: C.ink },
+  rowTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3, color: C.text },
+  rowSub: { fontSize: 13, lineHeight: 17, color: C.textDim, marginTop: 1 },
+  rowNeed: { fontSize: 15, fontWeight: '800', color: C.text },
 });

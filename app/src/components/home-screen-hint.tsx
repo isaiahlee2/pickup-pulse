@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { C } from '@/lib/theme';
+import { Icon } from './icons';
+import { Text } from './text';
 
 const KEY = 'pp_home_hint_dismissed';
 
@@ -30,16 +32,15 @@ export function HomeScreenHint() {
   return (
     <View style={s.box}>
       <Text style={s.text}>
-        <Text style={{ fontWeight: '700', color: C.text }}>Make it an app: </Text>
-        tap the Share button below, then <Text style={{ fontWeight: '700', color: C.text }}>Add to Home Screen</Text>.
+        <Text style={{ fontWeight: '800', color: C.text }}>Make it an app: </Text>
+        tap the Share button below, then <Text style={{ fontWeight: '800', color: C.text }}>Add to Home Screen</Text>.
       </Text>
-      <Pressable onPress={dismiss} hitSlop={12}><Text style={s.x}>✕</Text></Pressable>
+      <Pressable onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel="Dismiss"><Icon name="x" size={18} width={2.8} /></Pressable>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,107,53,0.08)', borderColor: 'rgba(255,107,53,0.25)', borderWidth: 1, borderRadius: 12, padding: 12, marginHorizontal: 16, marginBottom: 4 },
-  text: { flex: 1, color: C.textDim, fontSize: 13, lineHeight: 19 },
-  x: { color: C.textMuted, fontSize: 16 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.yellow, borderColor: C.ink, borderWidth: 2, borderRadius: 16, padding: 12, marginHorizontal: 16, marginTop: 8, marginBottom: 12 },
+  text: { flex: 1, color: C.text, fontSize: 14, lineHeight: 20 },
 });

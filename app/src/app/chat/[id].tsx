@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Empty } from '@/components/ui';
+import { Text, TextInput } from '@/components/text';
+import { Button, Empty, field } from '@/components/ui';
 import { useUserId } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
 import { timeAgo } from '@/lib/game-time';
@@ -74,7 +75,7 @@ export default function Chat() {
     loadLatest();
   }
 
-  if (friend === null) return <Empty icon="🤷" title="This player isn’t available." />;
+  if (friend === null) return <Empty icon="shrug" title="This player isn’t available." />;
   const canSend = friend?.relation === 'friends';
 
   return (
@@ -84,12 +85,12 @@ export default function Chat() {
         headerRight: () => friend ? (
           <Pressable onPress={() => router.push({ pathname: '/profile/[id]', params: { id: friend.user_id } })} hitSlop={10}
             style={{ paddingHorizontal: 12 }} accessibilityRole="button" accessibilityLabel={`${friend.display_name}'s profile`}>
-            <Text style={{ color: C.textMuted, fontSize: 14 }}>Profile</Text>
+            <Text style={{ color: C.text, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>profile</Text>
           </Pressable>
         ) : null,
       }} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90} style={{ flex: 1 }}>
-        {messages === null ? <ActivityIndicator color={C.orange} style={{ marginTop: 40 }} /> : (
+        {messages === null ? <ActivityIndicator color={C.ink} style={{ marginTop: 40 }} /> : (
           <FlatList
             inverted
             data={messages}
@@ -99,7 +100,7 @@ export default function Chat() {
             onEndReachedThreshold={0.3}
             ListEmptyComponent={
               <View style={{ transform: [{ scaleY: -1 }] }}>
-                <Empty icon="💬" title={`Say what’s up to ${friend?.display_name ?? 'your friend'}.`}
+                <Empty icon="chat" title={`Say what’s up to ${friend?.display_name ?? 'your friend'}.`}
                   sub="Only the two of you can see this chat." />
               </View>
             }
@@ -111,7 +112,7 @@ export default function Chat() {
               return (
                 <View style={{ alignItems: m.from_me ? 'flex-end' : 'flex-start' }}>
                   <View style={[s.bubble, m.from_me ? s.mine : s.theirs]}>
-                    <Text style={{ color: m.from_me ? '#fff' : C.text, fontSize: 15, lineHeight: 20 }}>{m.body}</Text>
+                    <Text style={{ color: C.text, fontSize: 16, lineHeight: 21 }}>{m.body}</Text>
                   </View>
                   {showTime ? (
                     <Text style={s.time}>{timeAgo(m.created_at, now)}{m.from_me && newer === undefined && m.read_at ? ' · Seen' : ''}</Text>
@@ -124,17 +125,14 @@ export default function Chat() {
 
         {canSend ? (
           <View style={s.bar}>
-            <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Message" placeholderTextColor={C.textFaint}
-              multiline maxLength={1000} accessibilityLabel="Message"
+            <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Message"
+              multiline numberOfLines={1} maxLength={1000} accessibilityLabel="Message"
               onKeyPress={(e) => {
                 // Laptop: Enter sends, Shift+Enter adds a line
                 const ev = e.nativeEvent as { key: string; shiftKey?: boolean };
                 if (Platform.OS === 'web' && ev.key === 'Enter' && !ev.shiftKey) { (e as unknown as { preventDefault?: () => void }).preventDefault?.(); send(); }
               }} />
-            <Pressable onPress={send} disabled={!text.trim() || sending} style={[s.send, (!text.trim() || sending) && { opacity: 0.4 }]}
-              accessibilityRole="button" accessibilityLabel="Send">
-              {sending ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '700' }}>Send</Text>}
-            </Pressable>
+            <Button label="Send" onPress={send} disabled={!text.trim()} loading={sending} />
           </View>
         ) : friend ? (
           <Text style={s.closed}>
@@ -147,13 +145,11 @@ export default function Chat() {
 }
 
 const s = StyleSheet.create({
-  bubble: { maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18 },
-  mine: { backgroundColor: C.orange, borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderBottomLeftRadius: 6 },
-  time: { color: C.textFaint, fontSize: 11, marginTop: 3, marginHorizontal: 6 },
-  bar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.bg },
-  input: { flex: 1, minHeight: 42, maxHeight: 120, backgroundColor: C.card, borderWidth: 1.5, borderColor: '#252525', borderRadius: 21,
-    color: C.text, fontSize: 16, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10 },
-  send: { height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center' },
-  closed: { color: C.textMuted, fontSize: 13, textAlign: 'center', padding: 16, borderTopWidth: 1, borderTopColor: C.border },
+  bubble: { maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, borderWidth: 2, borderColor: C.ink },
+  mine: { backgroundColor: C.accent, borderBottomRightRadius: 5 },
+  theirs: { backgroundColor: C.card, borderBottomLeftRadius: 5 },
+  time: { color: C.textMuted, fontSize: 12, marginTop: 3, marginHorizontal: 6 },
+  bar: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, padding: 12, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  input: { ...field, flex: 1, minWidth: 0, maxHeight: 120, borderRadius: 22 },
+  closed: { color: C.textDim, fontSize: 14, textAlign: 'center', padding: 16 },
 });
