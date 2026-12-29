@@ -18,6 +18,12 @@ pickup-pulse/
     └── tests/                   215 checks + a 20-player race test
 ```
 
+## Testing
+
+- **App:** `bash tests/app/run_all.sh` clicks through everything with made-up data. See `tests/app/README.md`.
+- **Database:** `bash supabase/tests/run_tests.sh`. See `supabase/tests/README.md`.
+- **Code:** `cd app && npx tsc --noEmit && npx expo lint`.
+
 ## Accounts and notifications
 
 - **Save your account with an email.** You still start with just a name. Adding an email lets you log in anywhere with a code. Email is only used for codes, never for game alerts.
