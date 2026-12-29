@@ -22,7 +22,7 @@ pickup-pulse/
 
 - **Save your account with an email.** You still start with just a name. Adding an email lets you log in anywhere with a code. Email is only used for codes, never for game alerts.
 - **Notifications while the site is closed.** New games nearby (max 5 a day), 30-minute reminders, cancellations, waitlist spots, who's in, "still going?", invites, messages and crew requests. Each one has its own switch in Me → Notifications, plus an area, a distance and quiet hours.
-- **iPhone** only allows them from the home screen version, which starts signed out, so save an email first. The app walks people through it.
+- **iPhone** only allows them from the home screen version, which starts signed out, so save an email first. The steps are in Me → Notifications; the app doesn't push iPhone people toward them, because it's a lot to ask.
 - Sign out and delete account are in Me → Account. Privacy and terms pages are public.
 
 ### Turning it on (once, in this order)
