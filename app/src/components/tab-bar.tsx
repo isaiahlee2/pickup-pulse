@@ -29,7 +29,7 @@ export function TabBar({ state, navigation, unread }: Props & { unread: number }
             if (!on && !e.defaultPrevented) navigation.navigate(r.name, r.params);
           };
           return (
-            <Pressable key={r.key} onPress={press} style={[s.tab, on && { backgroundColor: C.soft }]} accessibilityRole="tab" accessibilityState={{ selected: on }}
+            <Pressable key={r.key} onPress={press} style={[s.tab, on && { backgroundColor: C.barOn }]} accessibilityRole="tab" accessibilityState={{ selected: on }}
               accessibilityLabel={badge ? `${t.label}, ${badge} unread` : t.label}>
               <Icon name={t.icon} size={21} width={on ? 2.3 : 2} />
               <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: on ? '700' : '500', color: C.ink }}>{t.label}</Text>
@@ -43,7 +43,7 @@ export function TabBar({ state, navigation, unread }: Props & { unread: number }
 }
 
 const s = StyleSheet.create({
-  wrap: { backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line, alignItems: 'center' },
+  wrap: { backgroundColor: C.bar, borderTopWidth: 1, borderColor: C.map, alignItems: 'center' },
   bar: { width: '100%', maxWidth: 480, height: TAB_H, flexDirection: 'row', gap: 6, paddingVertical: 5, paddingHorizontal: 14 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 16 },
 });

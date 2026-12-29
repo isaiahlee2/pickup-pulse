@@ -77,7 +77,7 @@ export function MapCanvas({ spots, now, me, center, zoom, pad, selected, recente
   }, [recenter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: C.bg, isolation: 'isolate' }}>
+    <div style={{ position: 'absolute', inset: 0, background: C.map, isolation: 'isolate' }}>
       <div ref={box} style={{ position: 'absolute', inset: 0 }} aria-label="Map of courts and games" role="region" />
       {ctx && me ? (
         <Pin ctx={ctx} lat={me.lat} lng={me.lng} z={1}>

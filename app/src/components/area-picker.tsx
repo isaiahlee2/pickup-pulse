@@ -12,9 +12,8 @@ export function AreaMenu({ current, open, onToggle, onPick }: { current: string;
   return (
     <View style={{ zIndex: 2 }}>
       <Pressable onPress={onToggle} style={s.pill} accessibilityRole="button" accessibilityLabel={`Area: ${name}. Change area`} accessibilityState={{ expanded: open }}>
-        <Text style={s.brand}>pickup pulse</Text>
         <Text style={s.name}>{name}</Text>
-        <Icon name="down" size={15} width={2.6} color={C.textDim} />
+        <Icon name="down" size={15} width={2.6} color={C.ink} />
       </Pressable>
       {open ? (
         <View style={s.menu}>
@@ -61,9 +60,8 @@ export function AreaPrompt({ reason, onLocate, onPick }: { reason: 'finding' | '
 }
 
 const s = StyleSheet.create({
-  pill: { height: 46, paddingHorizontal: 16, borderRadius: 23, borderWidth: BORDER, borderColor: C.ink, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brand: { fontSize: 18, fontWeight: '800', letterSpacing: -0.6, color: C.ink },
-  name: { fontSize: 15, fontWeight: '500', color: C.textDim },
+  pill: { height: 46, paddingLeft: 18, paddingRight: 15, borderRadius: 23, borderWidth: BORDER, borderColor: C.ink, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  name: { fontSize: 17, fontWeight: '700', letterSpacing: -0.4, color: C.ink },
   menu: { position: 'absolute', top: 52, left: 0, width: 290, backgroundColor: C.card, borderRadius: 18, borderWidth: BORDER, borderColor: C.ink, ...lift },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
   itemName: { fontSize: 16, fontWeight: '700', color: C.text },
