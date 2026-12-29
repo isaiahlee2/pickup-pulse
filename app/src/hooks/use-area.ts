@@ -5,7 +5,7 @@ import { useApproxLocation, type Coords } from './use-location';
 
 const KEY = 'pp_area';
 const listeners = new Set<() => void>();
-/** What someone chose from the menu since opening the app. Beats where they're standing, until they tap Near me. */
+/** What someone chose from the menu since opening the app. Beats where they're standing, until they tap My location. */
 let picked: string | null = null;
 
 const saved = () => { try { return window.localStorage.getItem(KEY); } catch { return null; } };

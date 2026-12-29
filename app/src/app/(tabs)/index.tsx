@@ -16,6 +16,7 @@ import { pickArea, useArea } from '@/hooks/use-area';
 import { useFeed } from '@/hooks/use-feed';
 import { useLocations } from '@/hooks/use-locations';
 import { useUserId } from '@/hooks/use-session';
+import { useShellColor } from '@/hooks/use-shell-color';
 import { useTrends } from '@/hooks/use-trends';
 import { useUnreadCount } from '@/hooks/use-unread';
 import { alert } from '@/lib/alert';
@@ -84,6 +85,7 @@ export default function Home() {
 
   const hasMap = MAP_AVAILABLE && !mapFailed;
   const wide = hasMap && box.w >= 820;
+  useShellColor(hasMap ? C.map : C.card);
   const stops: Stops = [138, Math.round(Math.max(270, box.h * 0.54)), Math.max(300, box.h - insets.top - 76)];
   const covered = wide ? 0 : chosen ? COURT_OPEN : stops[Math.min(stop, 1)];
 
@@ -121,21 +123,21 @@ export default function Home() {
   const credit = <Text style={s.credit} numberOfLines={1} onPress={() => { Linking.openURL('https://www.openstreetmap.org/copyright'); }}>© OpenStreetMap · OpenFreeMap</Text>;
   const top = (
     <View style={[s.top, { paddingTop: insets.top + 14 }, wide && { left: PANEL }]} pointerEvents="box-none">
-      {area ? <AreaMenu current={area.id} open={menu} onToggle={() => setMenu(!menu)} onPick={switchArea} /> : <Text style={s.brand}>pickup pulse</Text>}
+      {area ? <AreaMenu current={area.id} open={menu} onToggle={() => setMenu(!menu)} onPick={switchArea} /> : <View />}
       {area ? <IconButton icon="bell" size={46} label={unread ? `Inbox, ${unread} unread` : 'Inbox'} badge={unread} onPress={() => router.push('/inbox')} /> : credit}
     </View>
   );
   const nearMeButton = (
-    <Pressable onPress={nearMePressed} style={({ pressed }) => [s.near, pressed && { backgroundColor: C.soft }]} accessibilityRole="button" accessibilityLabel="Near me">
+    <Pressable onPress={nearMePressed} style={({ pressed }) => [s.near, pressed && { backgroundColor: C.soft }]} accessibilityRole="button" accessibilityLabel="My location">
       <Icon name="directions" size={18} />
-      <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>Near me</Text>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>My location</Text>
     </Pressable>
   );
   const prompt = area || (permission === 'unknown' && patient) ? null
     : <AreaPrompt reason={me ? 'far' : permission === 'unknown' || permission === 'granted' ? 'finding' : 'off'} onLocate={nearMePressed} onPick={switchArea} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: hasMap ? C.bg : C.card, overflow: 'hidden' }}
+    <View style={{ flex: 1, backgroundColor: hasMap ? C.map : C.card, overflow: 'hidden' }}
       onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setBox({ w, h }); }}>
       {hasMap ? (
         <MapCanvas spots={area ? spots : []} now={now} me={me} center={here} zoom={area?.zoom ?? 12} selected={picked} recenter={recenter}
@@ -164,7 +166,6 @@ export default function Home() {
 
 const s = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', zIndex: 2 },
-  brand: { fontSize: 22, fontWeight: '800', letterSpacing: -0.7, color: C.ink },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingLeft: 20, paddingRight: 16, paddingBottom: 10 },
   title: { flexShrink: 1, fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.6, color: C.text },
   near: { height: 44, paddingLeft: 13, paddingRight: 16, borderRadius: 22, borderWidth: BORDER, borderColor: C.ink, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 7, ...lift },

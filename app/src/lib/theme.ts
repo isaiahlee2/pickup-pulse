@@ -5,6 +5,9 @@ export const C = {
   cardAlt: '#F7F8F9',
   soft: '#E6E8EC',
   line: '#DCDFE4',
+  map: '#C6CAD2',      // the ground on the map; darker than the app so white pins stand out
+  bar: '#D8DBE0',      // bottom tab bar
+  barOn: '#C0C5CD',    // the tab you're on
   ink: '#1C1D21',
   text: '#1C1D21',
   textDim: '#4A4D55',
