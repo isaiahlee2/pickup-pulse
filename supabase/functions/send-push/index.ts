@@ -1,69 +1,78 @@
-// supabase/functions/send-push/index.ts
 // ============================================================
-// The only Edge Function Pickup Pulse needs.
-// pg_cron calls it every minute. It:
-//   1. claims pending notifications (DB applies prefs + do-not-disturb)
-//   2. sends them through Expo's push service (handles iOS + Android)
-//   3. marks failures and forgets dead tokens (uninstalled apps)
+// send-push — the only Edge Function Pickup Pulse needs.
+// The database calls it every minute when alerts are waiting. It:
+//   1. makes its own sending keys the first time it runs (kept in push_config, never shown to anyone)
+//   2. claims waiting alerts (the database has already applied each person's choices and quiet hours)
+//   3. encrypts each one for the device it's going to, and sends it
+//   4. forgets devices that uninstalled or turned notifications off
 //
-// Deploy:  supabase functions deploy send-push --no-verify-jwt
-// Secrets: supabase secrets set CRON_SECRET=<long random string>
-//          supabase secrets set EXPO_ACCESS_TOKEN=<optional, only if you enable
-//                                 "enhanced push security" in your Expo account>
+// Setup: Supabase dashboard → Edge Functions → Deploy a new function → name it exactly "send-push",
+// paste this in, deploy, then turn OFF "Verify JWT" in its settings (it checks its own password below).
+// No secrets to fill in.
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 
-type Claimed = { notification_id: string; push_token: string; title: string; body: string; data: Record<string, unknown> };
-type Ticket = { status: "ok" | "error"; id?: string; message?: string; details?: { error?: string } };
+type Alert = {
+  notification_id: string; endpoint: string; p256dh: string; auth: string;
+  title: string; body: string; url: string; tag: string;
+};
+type Setup = { vapid_public: string | null; vapid_private: string | null; cron_secret: string };
 
-const EXPO_URL = "https://exp.host/--/api/v2/push/send";
-const CHUNK = 100; // Expo's max messages per request
+const SUBJECT = "https://pickuppulse.app";
+const AT_ONCE = 20;
 
 Deno.serve(async (req) => {
-  if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) {
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const read = async (args = {}) => {
+    const { data, error } = await sb.rpc("push_setup", args);
+    if (error) throw new Error(error.message);
+    return (data as Setup[])[0];
+  };
+
+  let setup = await read();
+  if (!setup || req.headers.get("x-cron-secret") !== setup.cron_secret) {
     return new Response("unauthorized", { status: 401 });
   }
+  if (!setup.vapid_public || !setup.vapid_private) {
+    const keys = webpush.generateVAPIDKeys();
+    setup = await read({ p_public: keys.publicKey, p_private: keys.privateKey });
+  }
+  const vapidDetails = { subject: SUBJECT, publicKey: setup.vapid_public!, privateKey: setup.vapid_private! };
 
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data, error } = await sb.rpc("claim_push_batch", { p_limit: 500 });
+  const { data, error } = await sb.rpc("claim_alerts", { p_limit: 200 });
   if (error) return Response.json({ error: error.message }, { status: 500 });
+  const alerts = (data ?? []) as Alert[];
+  const delivered = new Set<string>();
+  const missed = new Set<string>();
+  const dead = new Set<string>();
 
-  const batch = (data ?? []) as Claimed[];
-  const failedIds: string[] = [];
-  const deadTokens: string[] = [];
-  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
-  const expoToken = Deno.env.get("EXPO_ACCESS_TOKEN");
-  if (expoToken) headers.Authorization = `Bearer ${expoToken}`;
-
-  for (let i = 0; i < batch.length; i += CHUNK) {
-    const chunk = batch.slice(i, i + CHUNK);
-    const messages = chunk.map((n) => ({
-      to: n.push_token,
-      title: n.title,
-      body: n.body,
-      data: n.data,          // app uses data.game_id / data.type to open the right screen
-      sound: "default",
-      priority: "high",
-      channelId: "default",  // must match the Android channel the app creates
-    }));
+  async function send(a: Alert) {
     try {
-      const res = await fetch(EXPO_URL, { method: "POST", headers, body: JSON.stringify(messages) });
-      const json = await res.json();
-      const tickets: Ticket[] = json.data ?? [];
-      tickets.forEach((t, idx) => {
-        if (t.status === "error") {
-          failedIds.push(chunk[idx].notification_id);
-          if (t.details?.error === "DeviceNotRegistered") deadTokens.push(chunk[idx].push_token);
-        }
+      const { endpoint, method, headers, body } = webpush.generateRequestDetails(
+        { endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
+        JSON.stringify({ title: a.title, body: a.body, url: a.url, tag: a.tag }),
+        { vapidDetails, TTL: 1800, urgency: "high", contentEncoding: "aes128gcm" },
+      );
+      const res = await fetch(endpoint, {
+        method, headers: headers as Record<string, string>, body, redirect: "error", signal: AbortSignal.timeout(10_000),
       });
-      if (!res.ok && tickets.length === 0) chunk.forEach((n) => failedIds.push(n.notification_id));
-    } catch (_e) {
-      chunk.forEach((n) => failedIds.push(n.notification_id));
+      await res.body?.cancel();
+      if (res.ok) return void delivered.add(a.notification_id);
+      if (res.status === 404 || res.status === 410) dead.add(a.endpoint);
+      else console.error("push refused", res.status, new URL(a.endpoint).host);
+      missed.add(a.notification_id);
+    } catch (e) {
+      console.error("push failed", (e as Error).message);
+      missed.add(a.notification_id);
     }
   }
+  for (let i = 0; i < alerts.length; i += AT_ONCE) await Promise.all(alerts.slice(i, i + AT_ONCE).map(send));
 
-  if (failedIds.length) await sb.rpc("mark_push_failed", { p_ids: failedIds });
-  if (deadTokens.length) await sb.rpc("clear_push_tokens", { p_tokens: [...new Set(deadTokens)] });
-
-  return Response.json({ claimed: batch.length, failed: failedIds.length, dead_tokens: deadTokens.length });
+  // Someone with two devices got it if either one worked
+  const failed = [...missed].filter((id) => !delivered.has(id));
+  if (failed.length || dead.size) await sb.rpc("finish_alerts", { p_failed: failed, p_dead: [...dead] });
+  return Response.json({ delivered: delivered.size, failed: failed.length, forgotten_devices: dead.size });
 });

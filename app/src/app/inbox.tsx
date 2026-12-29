@@ -14,6 +14,7 @@ import type { InboxItem, NotificationType } from '@/lib/types';
 const ICON: Record<NotificationType, IconName> = {
   nearby_game: 'pin', friend_invite: 'invite', friend_request: 'crew', friend_accepted: 'crew', still_going_ping: 'clock',
   rsvp_update: 'check', game_starting: 'clock', game_verified: 'check', game_full: 'check', game_ended: 'x',
+  game_reminder: 'clock', spot_opened: 'check', new_message: 'chat',
 };
 
 /** Everything that was "sent" to you: crew invites, RSVPs on your games, nearby games, requests. */

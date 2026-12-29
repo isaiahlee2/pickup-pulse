@@ -11,6 +11,7 @@ import { FONT, Text } from '@/components/text';
 import { Button, Empty } from '@/components/ui';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { registerForPush } from '@/lib/push';
+import { refreshPush } from '@/lib/web-push';
 import { goBackOr } from '@/lib/nav';
 import { supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
@@ -31,6 +32,7 @@ function Gate() {
   useEffect(() => {
     if (!session) return;
     registerForPush(session.user.id);
+    refreshPush();
     supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', session.user.id).then(() => {});
   }, [session]);
 
@@ -41,7 +43,16 @@ function Gate() {
     return () => sub.remove();
   }, []);
 
+  // Tapping a notification while the site is already open: the service worker tells us where to go
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !('serviceWorker' in navigator)) return;
+    const open = (e: MessageEvent) => { if (e.data?.type === 'open' && typeof e.data.url === 'string' && e.data.url.startsWith('/')) router.push(e.data.url as Href); };
+    navigator.serviceWorker.addEventListener('message', open);
+    return () => navigator.serviceWorker.removeEventListener('message', open);
+  }, []);
+
   const onSignIn = segments[0] === 'sign-in';
+  const isPublic = (segments[0] as string) === 'privacy' || (segments[0] as string) === 'terms';   // readable before signing up
   // Someone opening a shared game link signs in first, then lands on that game (not the feed).
   // Only same-site paths are honored, so ?next= can't bounce people to another website.
   const safeNext = typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/sign-in') ? next : null;
@@ -49,15 +60,16 @@ function Gate() {
   // dropped the shared-game link on the way through sign-in.
   useEffect(() => {
     if (loading) return;
-    if (!session && !onSignIn) {
-      router.replace((pathname && pathname !== '/' ? { pathname: '/sign-in', params: { next: pathname } } : '/sign-in') as Href);
+    if (!session && !onSignIn && !isPublic) {
+      // After signing out from Account, start fresh on the map instead of back in settings
+      router.replace((pathname && !['/', '/account', '/alerts', '/me'].includes(pathname) ? { pathname: '/sign-in', params: { next: pathname } } : '/sign-in') as Href);
     } else if (session && onSignIn) {
       router.replace((safeNext ?? '/') as Href);
     }
-  }, [loading, session, onSignIn, pathname, safeNext]);
+  }, [loading, session, onSignIn, isPublic, pathname, safeNext]);
 
   if (loading) return null;
-  const redirecting = (!session && !onSignIn) || (!!session && onSignIn);
+  const redirecting = (!session && !onSignIn && !isPublic) || (!!session && onSignIn);
   return (
     <>
     <Stack screenOptions={{ headerStyle: { backgroundColor: C.bg }, headerTintColor: C.text, headerShadowVisible: false, headerTitleAlign: 'center', headerTitleStyle: { fontFamily: FONT, fontWeight: '800', fontSize: 18 }, contentStyle: { backgroundColor: C.bg }, headerLeft: BackOrFeed }}>
@@ -70,6 +82,10 @@ function Gate() {
       <Stack.Screen name="inbox" options={{ title: 'Inbox' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       <Stack.Screen name="profile/[id]" options={{ presentation: 'modal', title: 'Player' }} />
+      <Stack.Screen name="alerts" options={{ title: 'Notifications', headerTitle: '' }} />
+      <Stack.Screen name="account" options={{ title: 'Account', headerTitle: '' }} />
+      <Stack.Screen name="privacy" options={{ title: 'Privacy', headerTitle: '' }} />
+      <Stack.Screen name="terms" options={{ title: 'Terms', headerTitle: '' }} />
       <Stack.Screen name="report" options={{ presentation: 'modal', title: 'Report' }} />
     </Stack>
     {/* Blank cover for the split second before a redirect lands */}

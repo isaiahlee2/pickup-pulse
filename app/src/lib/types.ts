@@ -91,7 +91,8 @@ export interface PlayerProfile {
 
 export type NotificationType =
   | 'nearby_game' | 'friend_invite' | 'friend_request' | 'friend_accepted' | 'still_going_ping'
-  | 'rsvp_update' | 'game_starting' | 'game_verified' | 'game_full' | 'game_ended';
+  | 'rsvp_update' | 'game_starting' | 'game_verified' | 'game_full' | 'game_ended'
+  | 'game_reminder' | 'spot_opened' | 'new_message';
 
 /** get_inbox() */
 export interface InboxItem {

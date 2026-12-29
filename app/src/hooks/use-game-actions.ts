@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { alert } from '@/lib/alert';
 import { formatStart } from '@/lib/game-time';
 import { gameUrl, shareLink } from '@/lib/share';
+import { offerAlerts } from '@/lib/offer-alerts';
 import { friendlyError, supabase } from '@/lib/supabase';
 import type { FeedGame } from '@/lib/types';
 
@@ -19,13 +20,12 @@ export function useGameActions(g: FeedGame, onChanged: () => void) {
   const [askEta, setAskEta] = useState(false);
   const [bump, setBump] = useState(0);
 
-  async function run(key: string, fn: () => PromiseLike<{ data: unknown; error: unknown }>, success?: (d: { status?: string } | null) => string | null) {
+  async function run(key: string, fn: () => PromiseLike<{ data: unknown; error: unknown }>, success?: (d: { status?: string } | null) => void) {
     setBusy(key);
     const { data, error } = await fn();
     setBusy(null);
     if (error) return alert('Hmm', friendlyError(error));
-    const msg = success?.(data as { status?: string } | null);
-    if (msg) alert('You’re on the waitlist', msg);
+    success?.(data as { status?: string } | null);
     setBump((b) => b + 1);
     onChanged();
   }
@@ -33,7 +33,7 @@ export function useGameActions(g: FeedGame, onChanged: () => void) {
   const join = (eta: number | null) => {
     setAskEta(false);
     return run('join', () => supabase.rpc('rsvp_join', eta === null ? { p_game_id: g.id } : { p_game_id: g.id, p_eta_minutes: eta }),
-      (d) => (d?.status === 'waitlisted' ? 'This game’s full. You’ll get a notification if a spot opens.' : null));
+      (d) => { offerAlerts(d?.status === 'waitlisted' ? 'waitlisted' : g.status === 'upcoming' ? 'upcoming' : 'live'); });
   };
   // Live games ask "when will you get there?"; games that haven't started just need a yes
   const tapIn = () => { if (g.status === 'upcoming') join(null); else setAskEta(true); };
