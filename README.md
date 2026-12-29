@@ -15,7 +15,7 @@ pickup-pulse/
     ├── migrations/              database, run in order (see below)
     ├── functions/send-push/     sends browser notifications
     ├── email_templates/         the login code email, pasted into Supabase
-    └── tests/                   197 checks + a 20-player race test
+    └── tests/                   215 checks + a 20-player race test
 ```
 
 ## Accounts and notifications
@@ -24,6 +24,8 @@ pickup-pulse/
 - **Notifications while the site is closed.** New games nearby (max 5 a day), 30-minute reminders, cancellations, waitlist spots, who's in, "still going?", invites, messages and crew requests. Each one has its own switch in Me → Notifications, plus an area, a distance and quiet hours.
 - **iPhone** only allows them from the home screen version, which starts signed out, so save an email first. The steps are in Me → Notifications; the app doesn't push iPhone people toward them, because it's a lot to ask.
 - Sign out and delete account are in Me → Account. Privacy and terms pages are public.
+
+- **Profile photos:** tap yours on the Me tab to add, frame or remove one. It's shrunk to a small JPEG in the browser, which strips hidden data like GPS. To take one down: Supabase → Storage → avatars, delete the file, then clear that person's `avatar_url`.
 
 ### Turning it on (once, in this order)
 
@@ -72,6 +74,7 @@ Run these in the Supabase SQL Editor, in order:
 | `04_dms.sql` | Crew-only messages |
 | `05_courts_two_areas.sql` | The court list: 9 in Corvallis, 23 on the Eastside. Safe to re-run |
 | `06_accounts_and_alerts.sql` | Notification choices, devices, reminders, delete account, and the scheduled jobs (replaces the old `02_cron_jobs.sql`). Safe to re-run |
+| `07_profile_photos.sql` | Photo storage and its rules, photos in players and profiles. Safe to re-run |
 
 Tests need Postgres 16: `cd supabase/tests && ./run_tests.sh`, then `./race_test.sh`.
 

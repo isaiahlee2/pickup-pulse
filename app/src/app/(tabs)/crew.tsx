@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons';
 import { Text, TextInput } from '@/components/text';
 import { Avatar, Button, CountBadge, Empty, field, Title } from '@/components/ui';
 import { useUserId } from '@/hooks/use-session';
+import { liveChannel } from '@/lib/live';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { alert } from '@/lib/alert';
 import { copyText, shareLink, siteOrigin } from '@/lib/share';
@@ -49,7 +50,7 @@ export default function Crew() {
   // A new message to me → refresh previews/unread
   useEffect(() => {
     if (!uid) return;
-    const channel = supabase.channel(`crew-dms-${uid}`)
+    const channel = liveChannel(`crew-dms-${uid}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `recipient_id=eq.${uid}` }, () => { load(); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -114,7 +115,7 @@ export default function Crew() {
               <Pressable onPress={() => router.push({ pathname: '/profile/[id]', params: { id: m.user_id } })} hitSlop={4}
                 accessibilityRole="button" accessibilityLabel={`${m.display_name}'s profile`}>
                 <View>
-                  <Avatar name={m.display_name} id={m.user_id} size={44} />
+                  <Avatar name={m.display_name} id={m.user_id} photo={m.avatar_url} size={44} />
                   {m.active_game_id ? <View style={s.onDot} /> : null}
                 </View>
               </Pressable>

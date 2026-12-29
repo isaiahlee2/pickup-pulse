@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { photoUrl } from '@/lib/photo';
 import { BORDER, C } from '@/lib/theme';
 import { Icon, SportIcon, type IconName } from './icons';
 import { Text, TextInput } from './text';
@@ -61,12 +62,14 @@ export function SportBadge({ sport, size = 48, on = false }: { sport: string; si
 }
 
 const AVATARS = ['#E3E6EA', '#DDE6D9', '#D6E1EA', '#E8E4DC'];
-export function Avatar({ name, id, size = 40 }: { name: string; id: string; size?: number }) {
+/** Their photo if they have one. The initials sit underneath, so they show while it loads or if it's gone. */
+export function Avatar({ name, id, photo, size = 40 }: { name: string; id: string; photo?: string | null; size?: number }) {
   const initials = name.trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const hue = [...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AVATARS.length;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: AVATARS[hue], alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: AVATARS[hue], alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <Text style={{ fontWeight: '800', fontSize: Math.round(size * 0.38), color: C.ink }}>{initials}</Text>
+      {photo ? <Image source={{ uri: photoUrl(id, photo) }} style={{ position: 'absolute', width: size, height: size }} /> : null}
     </View>
   );
 }

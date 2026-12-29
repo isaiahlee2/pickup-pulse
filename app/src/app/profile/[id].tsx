@@ -43,7 +43,7 @@ export default function Profile() {
 
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={s.wrap}>
-      <View style={{ alignSelf: 'center' }}><Avatar name={p.display_name} id={p.user_id} size={84} /></View>
+      <View style={{ alignSelf: 'center' }}><Avatar name={p.display_name} id={p.user_id} photo={p.relation === 'blocked' ? null : p.avatar_url} size={84} /></View>
       <Text style={s.name}>{p.display_name}</Text>
       <Text style={s.dim}>@{p.username} · on Pickup Pulse since {since}</Text>
       {p.preferred_sports.length ? <View style={s.sports} accessibilityLabel={p.preferred_sports.join(', ')}>{p.preferred_sports.map((x) => <SportBadge key={x} sport={x} size={36} />)}</View> : null}

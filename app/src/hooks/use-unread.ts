@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
+import { liveChannel } from '@/lib/live';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './use-session';
 
@@ -20,7 +21,7 @@ export function useUnreadCount() {
 
   useEffect(() => {
     if (!uid) return;
-    const channel = supabase.channel(`inbox-${uid}`)
+    const channel = liveChannel(`inbox-${uid}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${uid}` }, () => { load(); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };

@@ -69,7 +69,7 @@ export default function Invite() {
       {crew && crew.length === 0 ? <Text style={s.hint}>No crew yet — add friends on the Crew tab, or just share the link above.</Text> : null}
       {(crew ?? []).map((m) => (
         <Choice key={m.user_id} role="checkbox" label={m.display_name} on={picked.includes(m.user_id)} onPress={() => toggle(m.user_id)}
-          left={<Avatar name={m.display_name} id={m.user_id} size={32} />} />
+          left={<Avatar name={m.display_name} id={m.user_id} photo={m.avatar_url} size={32} />} />
       ))}
       {crew && crew.length > 0 ? (
         <>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { liveChannel } from '@/lib/live';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { isListedSport } from '@/lib/theme';
 import { useUserId } from './use-session';
@@ -44,8 +45,7 @@ export function useFeed(coords: Coords, sport: string) {
       if (debounce.current) clearTimeout(debounce.current);
       debounce.current = setTimeout(load, 400);   // batch bursts of changes into one refetch
     };
-    const channel = supabase
-      .channel('feed')
+    const channel = liveChannel('feed')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, refetchSoon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rsvps' }, refetchSoon)
       .subscribe();

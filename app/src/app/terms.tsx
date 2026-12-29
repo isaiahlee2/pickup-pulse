@@ -9,6 +9,7 @@ export default function Terms() {
       { h: 'Don’t', list: [
         'Post fake games or check in to games you’re not at.',
         'Harass, threaten or discriminate against anyone.',
+        'Use a profile photo that’s nude, hateful, or of someone else.',
         'Spam people, or use the app to sell things.',
         'Copy people’s information out of the app, or try to break it.',
       ] },

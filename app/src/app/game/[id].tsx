@@ -8,6 +8,7 @@ import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
 import { useApproxLocation } from '@/hooks/use-location';
 import { useUserId } from '@/hooks/use-session';
+import { liveChannel } from '@/lib/live';
 import { supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
 import type { FeedGame } from '@/lib/types';
@@ -32,7 +33,7 @@ export default function GamePage() {
   useEffect(() => {
     if (!myId) return;
     const t = setTimeout(load, 0);
-    const channel = supabase.channel(`game-${id}`)
+    const channel = liveChannel(`game-${id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: `id=eq.${id}` }, () => { load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rsvps', filter: `game_id=eq.${id}` }, () => { load(); })
       .subscribe();

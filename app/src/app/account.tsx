@@ -7,6 +7,7 @@ import { Text } from '@/components/text';
 import { Title } from '@/components/ui';
 import { useSession } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
+import { deletePhotoFile } from '@/lib/photo';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
 import { turnOffPush } from '@/lib/web-push';
@@ -30,6 +31,7 @@ export default function Account() {
       { text: 'Keep my account', style: 'cancel' },
       { text: 'Delete it', style: 'destructive', onPress: async () => {
         await turnOffPush();
+        try { if (session) await deletePhotoFile(session.user.id); } catch (e) { return alert('Couldn’t delete it', friendlyError(e)); }
         const { error } = await supabase.rpc('delete_my_account');
         if (error) return alert('Couldn’t delete it', friendlyError(error));
         await supabase.auth.signOut({ scope: 'local' });

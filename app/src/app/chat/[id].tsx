@@ -8,6 +8,7 @@ import { Button, Empty, field } from '@/components/ui';
 import { useUserId } from '@/hooks/use-session';
 import { alert } from '@/lib/alert';
 import { timeAgo } from '@/lib/game-time';
+import { liveChannel } from '@/lib/live';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
 import type { ChatMessage, PlayerProfile } from '@/lib/types';
@@ -46,7 +47,7 @@ export default function Chat() {
       .then(({ data }) => setFriend(((data ?? []) as PlayerProfile[])[0] ?? null));
     const t = setTimeout(loadLatest, 0);
     // Their new messages arrive live (only the two people in a chat can receive its messages)
-    const channel = supabase.channel(`dm-${myId}-${friendId}`)
+    const channel = liveChannel(`dm-${myId}-${friendId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `recipient_id=eq.${myId}` },
         (payload) => { if ((payload.new as { sender_id?: string }).sender_id === friendId) loadLatest(); })
       .subscribe();
