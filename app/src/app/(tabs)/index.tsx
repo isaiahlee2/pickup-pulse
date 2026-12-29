@@ -4,7 +4,6 @@ import { FlatList, Linking, Platform, Pressable, RefreshControl, ScrollView, Sty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AreaMenu, AreaPrompt } from '@/components/area-picker';
-import { HomeScreenHint } from '@/components/home-screen-hint';
 import { HomeSheet, type Stops } from '@/components/home-sheet';
 import { Icon } from '@/components/icons';
 import { MAP_AVAILABLE, MapCanvas } from '@/components/map-canvas';
@@ -116,7 +115,7 @@ export default function Home() {
       ListEmptyComponent={loading || !area ? null : (
         <Text style={s.empty}>{sport === 'All' ? 'No courts here yet.' : `No ${sport.toLowerCase()} ${sport === 'Other' ? 'games' : 'courts'} here yet. Start a game and it shows up for everyone nearby.`}</Text>
       )}
-      ListFooterComponent={<View style={{ paddingTop: 8, paddingBottom: 12 }}><HomeScreenHint /></View>}
+      ListFooterComponent={<View style={{ height: 20 }} />}
     />
   );
   const credit = <Text style={s.credit} numberOfLines={1} onPress={() => { Linking.openURL('https://www.openstreetmap.org/copyright'); }}>© OpenStreetMap · OpenFreeMap</Text>;

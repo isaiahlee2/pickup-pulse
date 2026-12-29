@@ -11,7 +11,9 @@ const KEY = 'pp_alerts_offered';
  */
 export async function offerAlerts(joined: 'waitlisted' | 'upcoming' | 'live') {
   const state = await pushState().catch(() => 'unsupported' as const);
-  const canAsk = state === 'off' || state === 'install';
+  // Only where it's one tap. On iPhone it takes a home screen install first, which is too much to ask here;
+  // the steps stay in Me → Notifications for anyone who wants them.
+  const canAsk = state === 'off';
   let asked = false;
   try { asked = window.localStorage.getItem(KEY) === '1'; } catch { /* private window */ }
 
