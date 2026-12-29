@@ -4,15 +4,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router, useFocusEffect } from 'expo-router';
 
 import { Group, NavRow } from '@/components/nav-row';
+import { PhotoButton } from '@/components/photo-button';
 import { FONT, Text, TextInput } from '@/components/text';
-import { Avatar, Button, field, Label, Pill, Title } from '@/components/ui';
+import { Button, field, Label, Pill, Title } from '@/components/ui';
 import { useSession } from '@/hooks/use-session';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { alert } from '@/lib/alert';
 import { C, SPORTS } from '@/lib/theme';
 import { pushState, type PushState } from '@/lib/web-push';
 
-type Profile = { username: string; display_name: string; preferred_sports: string[]; total_checkins: number; total_games_posted: number };
+type Profile = { username: string; display_name: string; avatar_url: string | null; preferred_sports: string[]; total_checkins: number; total_games_posted: number };
 
 export default function Me() {
   const { session } = useSession();
@@ -25,7 +26,7 @@ export default function Me() {
   const load = useCallback(async () => {
     if (!uid) return;
     const [{ data: prof }, state] = await Promise.all([
-      supabase.from('users').select('username, display_name, preferred_sports, total_checkins, total_games_posted').eq('id', uid).single(),
+      supabase.from('users').select('username, display_name, avatar_url, preferred_sports, total_checkins, total_games_posted').eq('id', uid).single(),
       pushState().catch((): PushState => 'unsupported'),
     ]);
     setP(prof as Profile); setPush(state);
@@ -48,8 +49,8 @@ export default function Me() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Avatar name={p.display_name} id={uid ?? p.username} size={60} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          {uid ? <PhotoButton uid={uid} name={p.display_name} version={p.avatar_url} onChange={(v) => setP((o) => (o ? { ...o, avatar_url: v } : o))} /> : null}
           <View style={{ flex: 1, minWidth: 0 }}><Title>{p.display_name}</Title><Text style={s.dim}>@{p.username}</Text></View>
         </View>
         <View style={s.stats}>

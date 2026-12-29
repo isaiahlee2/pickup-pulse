@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
+import { liveChannel } from '@/lib/live';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './use-session';
 
@@ -20,7 +21,7 @@ export function useUnreadMessages() {
   useEffect(() => {
     if (!uid) return;
     // New messages to me, and my own "read" updates, both change the count
-    const channel = supabase.channel(`dm-badge-${uid}`)
+    const channel = liveChannel(`dm-badge-${uid}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `recipient_id=eq.${uid}` }, () => { load(); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };

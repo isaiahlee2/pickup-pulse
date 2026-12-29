@@ -54,7 +54,7 @@ export function PlayersList({ gameId, gameStatus, version, now, myId }: {
           return (
             <Pressable key={p.user_id} style={s.player} onPress={() => router.push({ pathname: '/profile/[id]', params: { id: p.user_id } })}
               accessibilityRole="button" accessibilityLabel={`${p.display_name}, ${st.text}. View profile`}>
-              <Avatar name={p.display_name} id={p.user_id} size={34} />
+              <Avatar name={p.display_name} id={p.user_id} photo={p.avatar_url} size={34} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.name} numberOfLines={1}>{p.user_id === myId ? 'you' : p.display_name}</Text>
                 <Text style={[s.status, { color: st.color }]} numberOfLines={1}>{st.text}</Text>

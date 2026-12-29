@@ -74,6 +74,7 @@ export interface Player {
   eta_at: string | null;
   arrived: boolean;
   joined_at: string;
+  avatar_url: string | null;
 }
 
 /** get_profile(): reputation only — never location or activity history */
@@ -86,6 +87,7 @@ export interface PlayerProfile {
   games_posted: number;
   verified_checkins: number;
   games_joined: number;
+  avatar_url: string | null;
   relation: 'me' | 'none' | 'requested' | 'incoming' | 'friends' | 'blocked';
 }
 
